@@ -51,7 +51,6 @@ export default function DriverScreen() {
   const [abortingTripID, setAbortingTripID] = useState<string | null>(null);
   const hasAccount = !driverLoading && driver !== null;
   const accountStatusApproved = driver?.accountStatus === true;
-  const [nextStepsExpanded, setNextStepsExpanded] = useState(false);  
 
   const activeAcceptedTrip = trips.find(
     (trip) => trip.status === 'Accepted'
@@ -653,56 +652,31 @@ export default function DriverScreen() {
               </Pressable>
             )}
 
-          {/* Accepted Trip Instructions and Actions */}
-          {trip.status === 'Accepted' && (
-            <View style={{ gap: 12 }}>
-              {/* Divider */}
-              <View
-                style={{
-                  height: 1,
-                  backgroundColor: '#6B7280',
-                  marginVertical: 4,
-                }}
-              />
-
-              {/* Next Steps Heading */}
-              <Pressable
-                onPress={() =>setNextStepsExpanded((expanded) => !expanded)}
-                style={driverStyles.nextStepsHeader}
-              >
-                <Text style={driverStyles.nextStepsTitle}>Next steps</Text>
-
-                <MaterialCommunityIcons
-                  name={nextStepsExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={24}
-                  color="#B8BCC4"
-                />
-              </Pressable>
-
-              {/* Next Steps */}
-              {nextStepsExpanded && (
-                <Text style={driverStyles.tripText}>
-                  Please drive to the pickup address by{' '}
-                  <Text style={driverStyles.tripLabel}>From</Text>
-                  {' '}to pick up {trip.customerFirstName}&apos;s {trip.cargo}.
-
-                  {'\n\n'}When you have arrived at the pickup address,
-                  press <Text style={driverStyles.tripLabel}>I'm here</Text>
-                  {' '}to report your arrival.
-
-                  {'\n\n'}If you need to{' '}
-                  <Text style={driverStyles.tripLabel}>Abort</Text>,
-                  {' '}{trip.customerFirstName} will be notified automatically.
-                </Text>
-              )}
-
-              {/* I'm Here and Abort Buttons */}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {withinArrivalRange && (
+            {/* Accepted Trip Actions */}
+            {trip.status === 'Accepted' && (
+              <View style={{ marginTop: 12 }}>
+                {!withinArrivalRange ? (
+                  <Pressable
+                    style={[
+                      driverStyles.abortButton,
+                      abortingTripID !== null && { opacity: 0.6 },
+                    ]}
+                    onPress={() => abortTrip(trip.tripID)}
+                    disabled={abortingTripID !== null}
+                  >
+                    <MaterialCommunityIcons
+                      name="close-circle"
+                      size={22}
+                      color="#FFFFFF"
+                    />
+                    <Text style={driverStyles.buttonText}>
+                      {abortingTripID === trip.tripID ? 'Aborting...' : 'Abort'}
+                    </Text>
+                  </Pressable>
+                ) : (
                   <Pressable
                     style={[
                       driverStyles.acceptButton,
-                      { flex: 1 },
                       arrivingTripID !== null && { opacity: 0.6 },
                     ]}
                     onPress={() => arriveTrip(trip.tripID)}
@@ -714,36 +688,72 @@ export default function DriverScreen() {
                       color="#FFFFFF"
                     />
                     <Text style={driverStyles.buttonText}>
-                      {arrivingTripID === trip.tripID
-                        ? 'Reporting...'
-                        : "I'm here"}
+                      {arrivingTripID === trip.tripID ? 'Reporting...' : "I'm here"}
                     </Text>
                   </Pressable>
                 )}
-
-                <Pressable
-                  style={[
-                    driverStyles.abortButton,
-                    { flex: 1 },
-                    abortingTripID !== null && { opacity: 0.6 },
-                  ]}
-                  onPress={() => abortTrip(trip.tripID)}
-                  disabled={abortingTripID !== null}
-                >
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={22}
-                    color="#FFFFFF"
-                  />
-                  <Text style={driverStyles.buttonText}>
-                    {abortingTripID === trip.tripID
-                      ? 'Aborting...'
-                      : 'Abort'}
-                  </Text>
-                </Pressable>
               </View>
-            </View>
-          )}
+            )}
+
+            {/* Arrived Trip Payment Instructions */}
+            {trip.status === 'Arrived' && (
+              <View style={{ gap: 14 }}>
+                <View
+                  style={{
+                    height: 1,
+                    backgroundColor: '#6B7280',
+                    marginVertical: 4,
+                  }}
+                />
+
+                {/* Important */}
+                <View style={{ gap: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name="alert-circle"
+                      size={22}
+                      color="#F59E0B"
+                    />
+                    <Text style={driverStyles.tripLabel}>Important</Text>
+                  </View>
+
+                  <Text style={driverStyles.tripText}>
+                    To receive your payout, the customer must press{' '}
+                    <Text style={driverStyles.tripLabel}>Complete Trip</Text>.
+                  </Text>
+                </View>
+
+                {/* Tip */}
+                <View style={{ gap: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name="lightbulb-outline"
+                      size={22}
+                      color="#16A34A"
+                    />
+                    <Text style={driverStyles.tripLabel}>Tip</Text>
+                  </View>
+
+                  <Text style={driverStyles.tripText}>
+                    Ask the customer to press{' '}
+                    <Text style={driverStyles.tripLabel}>Complete Trip</Text>
+                    {' '}before you unload the cargo.
+                  </Text>
+                </View>
+              </View>
+            )}
           </View>
         ))
       )}
