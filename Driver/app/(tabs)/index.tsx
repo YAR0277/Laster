@@ -5,7 +5,7 @@ import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as indexStyles } from '../../components/index';
-import { useDriver } from '../../data/driver';
+import { useDriver } from '../../data/driverProvider';
 import { useTrip } from '../../data/trip';
 
 export default function HomeScreen() {

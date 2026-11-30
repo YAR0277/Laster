@@ -6,7 +6,7 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider } from '../data/auth';
-import { DriverProvider } from '../data/driver';
+import { DriverProvider } from '../data/driverProvider';
 import { TripProvider } from '../data/trip';
 
 export const unstable_settings = {

@@ -15,7 +15,7 @@ import { styles as accountStylesCommon } from '../../../Common/src/components/ac
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as payoutStyles } from '../../components/driver_payouts';
 import { useAuth } from '../../data/auth';
-import { useDriver } from '../../data/driver';
+import { useDriver } from '../../data/driverProvider';
 import { supabase } from '../../lib/supabase';
 
 type Transfer = {

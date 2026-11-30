@@ -10,7 +10,7 @@ import {
 import { mapTripRow } from '@laster/common';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth';
-import { useDriver } from './driver';
+import { useDriver } from './driverProvider';
 
 import type { Trip } from '@laster/common';
 export type { DriverLocationAtAcceptance, Trip, TripStatus } from '@laster/common';

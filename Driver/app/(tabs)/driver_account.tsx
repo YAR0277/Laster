@@ -20,7 +20,7 @@ import { styles as accountStylesCommon } from '../../../Common/src/components/ac
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as accountStyles } from '../../components/driver_account';
 import { useAuth } from '../../data/auth';
-import { useDriver } from '../../data/driver';
+import { useDriver } from '../../data/driverProvider';
 import { useTrip } from '../../data/trip';
 import { supabase } from '../../lib/supabase';
 

@@ -14,7 +14,7 @@ import {
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as driverStyles } from '../../components/driver';
-import { useDriver } from '../../data/driver';
+import { useDriver } from '../../data/driverProvider';
 import { useTrip } from '../../data/trip';
 import { supabase } from '../../lib/supabase';
 
