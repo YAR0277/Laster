@@ -6,7 +6,7 @@ export type TripStatus =
   | 'Completed'
   | 'Aborted';
 
-export type DriverArrivalTrip = {
+export type DriverLocationAtAcceptance = {
   lat: number;
   lon: number;
 };
@@ -36,7 +36,7 @@ export type Trip = {
   requestedAt: string;
   completedAt: string | null;
   status: TripStatus;
-  driverArrivalTrip: DriverArrivalTrip | null;
+  driverLocationAtAcceptance: DriverLocationAtAcceptance | null;
 };
 
 export type TripRow = {

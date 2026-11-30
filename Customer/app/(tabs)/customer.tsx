@@ -552,7 +552,7 @@ export default function RenterScreen() {
         completedAt: savedTrip.completed_at,
         status: savedTrip.status,
         driverRating: null,
-        driverArrivalTrip: null,
+        driverLocationAtAcceptance: null,
       };
 
       // Keep the local context in sync with the saved database record.

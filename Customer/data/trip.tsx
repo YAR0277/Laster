@@ -13,7 +13,7 @@ import { useAuth } from './auth';
 import { useCustomer } from './customer';
 
 import type { Trip } from '@laster/common';
-export type { DriverArrivalTrip, Trip, TripStatus } from '@laster/common';
+export type { DriverLocationAtAcceptance, Trip, TripStatus } from '@laster/common';
 
 type TripContextType = {
   trips: Trip[];

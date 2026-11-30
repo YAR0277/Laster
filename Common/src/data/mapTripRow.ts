@@ -26,7 +26,7 @@ export function mapTripRow(row: TripRow): Trip {
     requestedAt: row.requested_at,
     completedAt: row.completed_at,
     status: row.status,
-    driverArrivalTrip:
+    driverLocationAtAcceptance:
       row.driver_arrival_lat != null &&
       row.driver_arrival_lon != null
         ? {

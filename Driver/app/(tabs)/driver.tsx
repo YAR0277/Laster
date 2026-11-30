@@ -335,7 +335,7 @@ export default function DriverScreen() {
                 driverFirstName: driver.firstName,
                 truck: `${driver.make} ${driver.model}`,
                 truckPhoto: driver.truckPhoto,
-                driverArrivalTrip: {
+                driverLocationAtAcceptance: {
                   lat: driverLatitude,
                   lon: driverLongitude,
                 },
@@ -724,8 +724,8 @@ export default function DriverScreen() {
                   </View>
 
                   <Text style={driverStyles.tripText}>
-                    To receive your payout, the customer must press{' '}
-                    <Text style={driverStyles.tripLabel}>Complete Trip</Text>.
+                    To initiate your Payout, the customer must press the{' '}
+                    <Text style={driverStyles.tripLabel}>Complete Trip</Text> button.
                   </Text>
                 </View>
 
@@ -749,7 +749,7 @@ export default function DriverScreen() {
                   <Text style={driverStyles.tripText}>
                     Ask the customer to press{' '}
                     <Text style={driverStyles.tripLabel}>Complete Trip</Text>
-                    {' '}before you unload the cargo.
+                    {' '}before unloading the cargo.
                   </Text>
                 </View>
               </View>
