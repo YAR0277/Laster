@@ -864,35 +864,37 @@ export default function DriverScreen() {
 
             {/* Google Maps Navigation */}
             {trip.status === 'Accepted' && (
-              <Pressable
-                style={driverStyles.navigationAction}
-                onPress={() => {
-                  const pickup = pickupLocations[trip.tripID];
+              <>
+                <Pressable
+                  style={driverStyles.navigationAction}
+                  onPress={() => {
+                    const pickup = pickupLocations[trip.tripID];
 
-                  void openGoogleMapsNavigation(
-                    pickup?.latitude ?? null,
-                    pickup?.longitude ?? null
-                  );
-                }}
-              >
-                <MaterialCommunityIcons
-                  name="navigation"
-                  size={18}
-                  color="#FFFFFF"
-                  style={{ lineHeight: 20 }}
-                />
-                <Text style={driverStyles.navigationLink}>
-                  Navigate to Pickup Location
-                </Text>
-              </Pressable>              
+                    void openGoogleMapsNavigation(
+                      pickup?.latitude ?? null,
+                      pickup?.longitude ?? null
+                    );
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name="navigation"
+                    size={18}
+                    color="#FFFFFF"
+                    style={{ lineHeight: 20 }}
+                  />
+                  <Text style={driverStyles.navigationLink}>
+                    Navigate to Pickup Location
+                  </Text>
+                </Pressable>
+
+                <View style={driverStyles.sectionDivider} />
+              </>
             )}
 
             {trip.status === 'Arrived' && (
               <Pressable
                 style={driverStyles.navigationAction}
                 onPress={() => {
-                  const pickup = pickupLocations[trip.tripID];
-
                   void openGoogleMapsNavigation(
                     trip?.toLatitude ?? null,
                     trip?.toLongitude ?? null
