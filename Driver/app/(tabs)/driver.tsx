@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatDisplayTripID } from '@laster/common';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -55,7 +55,9 @@ export default function DriverScreen() {
   const [abortingTripID, setAbortingTripID] = useState<string | null>(null);
   const [pickupLocations, setPickupLocations] = 
     useState<Record<string, { latitude: number; longitude: number }>>({});
-  const [tripSearchRadius, setTripSearchRadius] = useState(DEFAULT_TRIP_SEARCH_RADIUS_MILES);    
+  const [tripSearchRadius, setTripSearchRadius] = useState(DEFAULT_TRIP_SEARCH_RADIUS_MILES);
+  const [distanceToPickup, setDistanceToPickup] = useState<Record<string, number | null>>({});
+  const distanceToPickupRequests = useRef<Set<string>>(new Set());  
   const hasAccount = !driverLoading && driver !== null;
   const accountStatusApproved = driver?.accountStatus === true;
 
@@ -63,17 +65,23 @@ export default function DriverScreen() {
     (trip) => trip.status === 'Accepted'
   );
 
-// Load pickup coordinates for Requested and active trips.
-const relevantTripIDs = trips
-  .filter(
+  // Load pickup coordinates for Requested and active trips.
+  const relevantTripIDs = trips
+    .filter(
+      (trip) =>
+        trip.status === 'Requested' ||
+        trip.status === 'Accepted' ||
+        trip.status === 'Arrived'
+    )
+    .map((trip) => trip.tripID);
+
+  const relevantTripIDsKey = relevantTripIDs.join('|');
+
+  const hasAcceptedTrip = trips.some(
     (trip) =>
-      trip.status === 'Requested' ||
       trip.status === 'Accepted' ||
       trip.status === 'Arrived'
-  )
-  .map((trip) => trip.tripID);
-
-const relevantTripIDsKey = relevantTripIDs.join('|');
+  );
 
   useEffect(() => {
     if (!driver || !relevantTripIDsKey) {
@@ -152,6 +160,107 @@ const relevantTripIDsKey = relevantTripIDs.join('|');
     pickupLocations,
   ]);
 
+  // Calculate driving distance to each visible Requested trip once.
+  useEffect(() => {
+    if (
+      !currentLocation ||
+      locationPermissionGranted !== true ||
+      hasAcceptedTrip
+    ) {
+      return;
+    }
+
+    const requestedTrips = trips.filter(
+      (trip) => trip.status === 'Requested'
+    );
+
+    for (const trip of requestedTrips) {
+      const pickup = pickupLocations[trip.tripID];
+
+      if (
+        !pickup ||
+        distanceToPickupRequests.current.has(trip.tripID)
+      ) {
+        continue;
+      }
+
+      // Only calculate for trips within the driver's search radius.
+      const straightLineDistance = distanceInMeters(
+        currentLocation.latitude,
+        currentLocation.longitude,
+        pickup.latitude,
+        pickup.longitude
+      );
+
+      if (
+        straightLineDistance >
+        tripSearchRadius * METERS_PER_MILE
+      ) {
+        continue;
+      }
+
+      // Mark the trip before starting the request so it is attempted only once.
+      distanceToPickupRequests.current.add(trip.tripID);
+
+      const calculateDistance = async () => {
+        try {
+          const coordinates =
+            `${currentLocation.longitude},${currentLocation.latitude};` +
+            `${pickup.longitude},${pickup.latitude}`;
+
+          const url =
+            `https://router.project-osrm.org/route/v1/driving/${coordinates}` +
+            '?overview=false&steps=false';
+
+          const response = await fetch(url);
+
+          if (!response.ok) {
+            throw new Error('Could not calculate driving distance.');
+          }
+
+          const data = await response.json();
+          const route = data.routes?.[0];
+
+          if (
+            data.code !== 'Ok' ||
+            !route ||
+            typeof route.distance !== 'number' ||
+            !Number.isFinite(route.distance)
+          ) {
+            throw new Error('No valid driving route was found.');
+          }
+
+          // OSRM returns meters; convert to miles.
+          const miles = route.distance / METERS_PER_MILE;
+
+          setDistanceToPickup((current) => ({
+            ...current,
+            [trip.tripID]: miles,
+          }));
+        } catch (error) {
+          console.error(
+            `Distance to pickup calculation failed for trip ${trip.tripID}:`,
+            error
+          );
+
+          setDistanceToPickup((current) => ({
+            ...current,
+            [trip.tripID]: null,
+          }));
+        }
+      };
+
+      void calculateDistance();
+    }
+  }, [
+    trips,
+    pickupLocations,
+    currentLocation,
+    locationPermissionGranted,
+    hasAcceptedTrip,
+    tripSearchRadius,
+  ]);
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -174,12 +283,6 @@ const relevantTripIDsKey = relevantTripIDs.join('|');
         active = false;
       };
     }, [driver?.driverID])
-  );
-
-  const hasAcceptedTrip = trips.some(
-    (trip) =>
-      trip.status === 'Accepted' ||
-      trip.status === 'Arrived'
   );
 
   const acceptTrip = async (tripID: string) => {
@@ -643,10 +746,30 @@ const relevantTripIDsKey = relevantTripIDs.join('|');
             </Text>
 
             <Text style={driverStyles.tripText}>
-              <Text style={driverStyles.tripLabel}>Distance: </Text>
+              <Text style={driverStyles.tripLabel}>Trip Distance: </Text>
               {trip.distance != null
                 ? `${trip.distance.toFixed(1)} mi`
                 : '...'}
+            </Text>
+
+            <Text style={driverStyles.tripText}>
+              {(() => {
+                const pickupDistance =
+                  trip.status === 'Requested'
+                    ? distanceToPickup[trip.tripID]
+                    : trip.distanceToArrival;
+
+                return (
+                  <Text style={driverStyles.tripText}>
+                    <Text style={driverStyles.tripLabel}>
+                      Distance to Pickup:{' '}
+                    </Text>
+                    {pickupDistance != null
+                      ? `${pickupDistance.toFixed(1)} mi`
+                      : '...'}
+                  </Text>
+                );
+              })()}
             </Text>
 
             <Text style={driverStyles.tripText}>
