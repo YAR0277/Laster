@@ -750,7 +750,7 @@ export default function RenterScreen() {
             <Text style={customerStyles.fieldLabel}>To</Text>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1, marginRight: -5, }}>
             {toLocation ? (
               <Text
                 style={[
@@ -776,6 +776,22 @@ export default function RenterScreen() {
               />
             )}
 
+            {/* Search */}
+            <Pressable
+              onPress={() => {
+                resolveDestination();
+              }}
+              disabled={!to.trim() || resolvingDestination || status !== 'Not submitted'}
+              style={{ padding: 8 }}
+            >
+              <MaterialCommunityIcons
+                name="magnify"
+                size={24}
+                color="#B8BCC4"
+              />
+            </Pressable>
+
+            {/* Clear */}
             <Pressable
               onPress={() => {
                 setTo('');
@@ -787,20 +803,6 @@ export default function RenterScreen() {
               <MaterialCommunityIcons
                 name="close"
                 size={22}
-                color="#B8BCC4"
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                resolveDestination();
-              }}
-              disabled={!to.trim() || resolvingDestination || status !== 'Not submitted'}
-              style={{ padding: 8 }}
-            >
-              <MaterialCommunityIcons
-                name="magnify"
-                size={24}
                 color="#B8BCC4"
               />
             </Pressable>
