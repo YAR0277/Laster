@@ -279,8 +279,8 @@ Deno.serve(async (req) => {
         status: 'Not submitted',
         payment_status: 'not_started',
         requested_at: requestedAt,
-        driver_arrival_lat: null,
-        driver_arrival_lon: null,
+        driver_location_at_acceptance_lat: null,
+        driver_location_at_acceptance_lon: null,
       })
       .select('trip_id')
       .single();
