@@ -1,8 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatDisplayTripID } from '@laster/common';
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -14,11 +14,14 @@ import {
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as driverStyles } from '../../components/driver';
+import { useDriverLocation } from '../../data/driverLocationProvider';
 import { useDriver } from '../../data/driverProvider';
+import { DEFAULT_TRIP_SEARCH_RADIUS_MILES, getTripSearchRadiusMiles, } from '../../data/settings';
 import { useTrip } from '../../data/trip';
 import { supabase } from '../../lib/supabase';
 
 const METERS_PER_MILE = 1609.344;
+const TRIP_RADIUS_MILES = 50;
 
 const distanceInMeters = (
   lat1: number,
@@ -44,11 +47,15 @@ const distanceInMeters = (
 export default function DriverScreen() {
   const { trips, setTrips } = useTrip();
   const { driver, loading: driverLoading } = useDriver();
+  const { currentLocation,locationPermissionGranted } = useDriverLocation();
   const router = useRouter();
   const [acceptingTripID, setAcceptingTripID] = useState<string | null>(null);
   const [arrivingTripID, setArrivingTripID] = useState<string | null>(null);
   const [withinArrivalRange, setWithinArrivalRange] = useState(false);
   const [abortingTripID, setAbortingTripID] = useState<string | null>(null);
+  const [pickupLocations, setPickupLocations] = 
+    useState<Record<string, { latitude: number; longitude: number }>>({});
+  const [tripSearchRadius, setTripSearchRadius] = useState(DEFAULT_TRIP_SEARCH_RADIUS_MILES);    
   const hasAccount = !driverLoading && driver !== null;
   const accountStatusApproved = driver?.accountStatus === true;
 
@@ -56,77 +63,118 @@ export default function DriverScreen() {
     (trip) => trip.status === 'Accepted'
   );
 
+// Load pickup coordinates for Requested and active trips.
+const relevantTripIDs = trips
+  .filter(
+    (trip) =>
+      trip.status === 'Requested' ||
+      trip.status === 'Accepted' ||
+      trip.status === 'Arrived'
+  )
+  .map((trip) => trip.tripID);
+
+const relevantTripIDsKey = relevantTripIDs.join('|');
+
   useEffect(() => {
-    let subscription: Location.LocationSubscription | null = null;
+    if (!driver || !relevantTripIDsKey) {
+      setPickupLocations({});
+      return;
+    }
+
     let cancelled = false;
 
-    const watchDriverLocation = async () => {
-      if (!driver || !activeAcceptedTrip) {
-        setWithinArrivalRange(false);
+    const loadPickupLocations = async () => {
+      const { data, error } = await supabase
+        .from('trips')
+        .select('trip_id, trip_from_lat, trip_from_lon')
+        .in('trip_id', relevantTripIDsKey.split('|'));
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error('Pickup location load failed:', error.message);
+        setPickupLocations({});
         return;
       }
 
-      try {
-        const { status } =
-          await Location.requestForegroundPermissionsAsync();
+      const locations: Record<
+        string,
+        { latitude: number; longitude: number }
+      > = {};
 
-        if (status !== 'granted') {
-          setWithinArrivalRange(false);
-          return;
-        }
-
-        const { data: pickup, error } = await supabase
-          .from('trips')
-          .select('trip_from_lat, trip_from_lon')
-          .eq('trip_id', activeAcceptedTrip.tripID)
-          .eq('driver_id', driver.driverID)
-          .maybeSingle();
-
+      for (const row of data ?? []) {
         if (
-          cancelled ||
-          error ||
-          !pickup ||
-          pickup.trip_from_lat == null ||
-          pickup.trip_from_lon == null
+          row.trip_from_lat != null &&
+          row.trip_from_lon != null
         ) {
-          setWithinArrivalRange(false);
-          return;
+          locations[row.trip_id] = {
+            latitude: row.trip_from_lat,
+            longitude: row.trip_from_lon,
+          };
         }
-
-        subscription = await Location.watchPositionAsync(
-          {
-            accuracy: Location.Accuracy.Balanced,
-            timeInterval: 4000,
-            distanceInterval: 15,
-          },
-          (position) => {
-            const distance = distanceInMeters(
-              position.coords.latitude,
-              position.coords.longitude,
-              pickup.trip_from_lat,
-              pickup.trip_from_lon
-            );
-
-            setWithinArrivalRange(distance <= 500);
-          }
-        );
-
-        if (cancelled) {
-          subscription.remove();
-        }
-      } catch (error) {
-        console.error('Driver location watcher failed:', error);
-        setWithinArrivalRange(false);
       }
+
+      setPickupLocations(locations);
     };
 
-    watchDriverLocation();
+    void loadPickupLocations();
 
     return () => {
       cancelled = true;
-      subscription?.remove();
     };
-  }, [driver?.driverID, activeAcceptedTrip?.tripID]);
+  }, [driver?.driverID, relevantTripIDsKey]);
+
+  // Determine whether the driver is within 500 meters of the pickup.
+  useEffect(() => {
+    if (!activeAcceptedTrip || !currentLocation) {
+      setWithinArrivalRange(false);
+      return;
+    }
+
+    const pickup = pickupLocations[activeAcceptedTrip.tripID];
+
+    if (!pickup) {
+      setWithinArrivalRange(false);
+      return;
+    }
+
+    const distance = distanceInMeters(
+      currentLocation.latitude,
+      currentLocation.longitude,
+      pickup.latitude,
+      pickup.longitude
+    );
+
+    setWithinArrivalRange(distance <= 500);
+  }, [
+    activeAcceptedTrip?.tripID,
+    currentLocation,
+    pickupLocations,
+  ]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const loadRadius = async () => {
+        if (!driver) return;
+
+        const radius = await getTripSearchRadiusMiles(
+          driver.driverID
+        );
+
+        if (active) {
+          setTripSearchRadius(radius);
+        }
+      };
+
+      void loadRadius();
+
+      return () => {
+        active = false;
+      };
+    }, [driver?.driverID])
+  );
 
   const hasAcceptedTrip = trips.some(
     (trip) =>
@@ -480,6 +528,7 @@ export default function DriverScreen() {
   };
 
   const visibleTrips = trips.filter((trip) => {
+    // Always show the driver's active trip, regardless of distance.
     if (hasAcceptedTrip) {
       return (
         trip.status === 'Accepted' ||
@@ -487,7 +536,28 @@ export default function DriverScreen() {
       );
     }
 
-    return trip.status === 'Requested';
+    // Only show Requested trips when the driver's location is available.
+    if (
+      trip.status !== 'Requested' ||
+      locationPermissionGranted !== true ||
+      !currentLocation
+    ) {
+      return false;
+    }
+
+    const pickup = pickupLocations[trip.tripID];
+
+    // Trips without pickup coordinates cannot be radius-filtered.
+    if (!pickup) return false;
+
+    const distance = distanceInMeters(
+      currentLocation.latitude,
+      currentLocation.longitude,
+      pickup.latitude,
+      pickup.longitude
+    );
+
+    return distance <= tripSearchRadius * METERS_PER_MILE;
   });
 
   return (
@@ -538,7 +608,13 @@ export default function DriverScreen() {
       {visibleTrips.length === 0 ? (
         <View style={driverStyles.tripCard}>
           <Text style={driverStyles.availabilityMessage}>
-            No trips available.
+            {!hasAccount
+              ? 'Log in to view available trips.'
+              : locationPermissionGranted === false
+                ? 'Enable access to phone&apos;s location see nearby trips.'
+                : locationPermissionGranted !== true
+                  ? 'Getting location...'
+                  : `No trips available within ${tripSearchRadius} miles.`}
           </Text>
         </View>
       ) : (

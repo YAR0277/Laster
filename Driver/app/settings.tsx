@@ -1,13 +1,98 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Linking from 'expo-linking';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { styles as commonStyles } from '../../Common/src/components/common';
 import { styles as settingsStyles } from '../components/settings';
+import { useDriver } from '../data/driverProvider';
+import {
+  DEFAULT_TRIP_SEARCH_RADIUS_MILES,
+  getTripSearchRadiusMiles,
+  saveTripSearchRadiusMiles,
+} from '../data/settings';
 
 const LASTER_WEBSITE = 'https://laster.example.com';
 
 export default function SettingsScreen() {
+  const { driver } = useDriver();
+  const [radius, setRadius] = useState(
+    String(DEFAULT_TRIP_SEARCH_RADIUS_MILES)
+  );
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadRadius = async () => {
+      if (!driver) {
+        setRadius(String(DEFAULT_TRIP_SEARCH_RADIUS_MILES));
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+
+      const savedRadius = await getTripSearchRadiusMiles(
+        driver.driverID
+      );
+
+      if (active) {
+        setRadius(String(savedRadius));
+        setLoading(false);
+      }
+    };
+
+    void loadRadius();
+
+    return () => {
+      active = false;
+    };
+  }, [driver?.driverID]);
+
+  const saveRadius = async () => {
+    if (!driver || saving) return;
+
+    const value = Number(radius);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      Alert.alert(
+        'Invalid Radius',
+        'Enter a radius greater than zero miles.'
+      );
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await saveTripSearchRadiusMiles(driver.driverID, value);
+
+      setRadius(String(value));
+
+      Alert.alert(
+        'Settings Saved',
+      );
+    } catch (error) {
+      console.error('Save trip search radius failed:', error);
+
+      Alert.alert(
+        'Save Error',
+        'Could not save your trip search radius. Please try again.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const openWebsite = () => {
     Linking.openURL(LASTER_WEBSITE);
   };
@@ -23,6 +108,53 @@ export default function SettingsScreen() {
         <Text style={settingsStyles.pageSubtitle}>
           Laster app settings
         </Text>
+      </View>
+
+      {/* Trip Search */}
+      <View style={settingsStyles.section}>
+        <Text style={settingsStyles.sectionTitle}>
+          Trip Search
+        </Text>
+
+        <Text style={settingsStyles.infoLabel}>
+          MAXIMUM PICKUP DISTANCE
+        </Text>
+
+        <View style={settingsStyles.tripSearchRow}>
+          <TextInput
+            style={settingsStyles.radiusInput}
+            value={radius}
+            onChangeText={setRadius}
+            keyboardType="decimal-pad"
+            placeholder="25"
+            placeholderTextColor="#8F96A3"
+            editable={!loading && !saving && !!driver}
+          />
+
+          <Text style={settingsStyles.radiusUnit}>miles</Text>
+        </View>
+
+        <Text style={settingsStyles.settingDescription}>
+          Show trips within this distance of your current location.
+        </Text>
+
+        <Pressable
+          onPress={saveRadius}
+          disabled={!driver || loading || saving}
+          style={[
+            settingsStyles.saveButton,
+            (!driver || loading || saving) &&
+              settingsStyles.saveButtonDisabled,
+          ]}
+        >
+          <Text style={settingsStyles.saveButtonText}>
+            {loading
+              ? 'Loading...'
+              : saving
+                ? 'Saving...'
+                : 'Save'}
+          </Text>
+        </Pressable>
       </View>
 
       {/* About */}

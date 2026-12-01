@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider } from '../data/auth';
+import { DriverLocationProvider } from '../data/driverLocationProvider';
 import { DriverProvider } from '../data/driverProvider';
 import { TripProvider } from '../data/trip';
 
@@ -24,15 +25,17 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
           <DriverProvider>
-            <TripProvider>
-              <Stack>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="settings"
-                  options={{ headerShown: false }}
-                />
-              </Stack>
-            </TripProvider>
+            <DriverLocationProvider>
+              <TripProvider>
+                <Stack>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="settings"
+                    options={{ headerShown: false }}
+                  />
+                </Stack>
+              </TripProvider>
+            </DriverLocationProvider>
           </DriverProvider>
       </AuthProvider>
       <StatusBar style="auto" />
