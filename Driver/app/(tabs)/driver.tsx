@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   Text,
@@ -80,6 +81,40 @@ export default function DriverScreen() {
       trip.status === 'Accepted' ||
       trip.status === 'Arrived'
   );
+
+  const openGoogleMapsNavigation = async (
+    latitude: number | null,
+    longitude: number | null
+  ) => {
+    if (
+      latitude == null ||
+      longitude == null ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      Alert.alert(
+        'Navigation Unavailable',
+        'The destination coordinates are missing.'
+      );
+      return;
+    }
+
+    const url =
+      'https://www.google.com/maps/dir/?api=1' +
+      `&destination=${latitude},${longitude}` +
+      '&travelmode=driving&dir_action=navigate';
+
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('Could not open Google Maps:', error);
+
+      Alert.alert(
+        'Navigation Error',
+        'Could not open Google Maps.'
+      );
+    }
+  };
 
   useEffect(() => {
     if (!driver || !relevantTripIDsKey) {
@@ -823,6 +858,59 @@ export default function DriverScreen() {
               {trip.status}
             </Text>
 
+            {(trip.status === 'Accepted' || trip.status === 'Arrived') && (
+              <View style={driverStyles.sectionDivider} />
+            )}
+
+            {/* Google Maps Navigation */}
+            {trip.status === 'Accepted' && (
+              <Pressable
+                style={driverStyles.navigationAction}
+                onPress={() => {
+                  const pickup = pickupLocations[trip.tripID];
+
+                  void openGoogleMapsNavigation(
+                    pickup?.latitude ?? null,
+                    pickup?.longitude ?? null
+                  );
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="navigation"
+                  size={18}
+                  color="#FFFFFF"
+                  style={{ lineHeight: 20 }}
+                />
+                <Text style={driverStyles.navigationLink}>
+                  Navigate to Pickup Location
+                </Text>
+              </Pressable>              
+            )}
+
+            {trip.status === 'Arrived' && (
+              <Pressable
+                style={driverStyles.navigationAction}
+                onPress={() => {
+                  const pickup = pickupLocations[trip.tripID];
+
+                  void openGoogleMapsNavigation(
+                    trip?.toLatitude ?? null,
+                    trip?.toLongitude ?? null
+                  );
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="navigation"
+                  size={18}
+                  color="#FFFFFF"
+                  style={{ lineHeight: 20 }}
+                />
+                <Text style={driverStyles.navigationLink}>
+                  Navigate to Destination
+                </Text>
+              </Pressable>
+            )}
+
           {/* Accept Trip */}
           {trip.status === 'Requested' &&
             hasAccount &&
@@ -894,24 +982,12 @@ export default function DriverScreen() {
 
             {/* Arrived Trip Payment Instructions */}
             {trip.status === 'Arrived' && (
-              <View style={{ gap: 14 }}>
-                <View
-                  style={{
-                    height: 1,
-                    backgroundColor: '#6B7280',
-                    marginVertical: 4,
-                  }}
-                />
+              <View style={{ gap: 8 }}>
+                <View style={driverStyles.sectionDivider}/>
 
                 {/* Important */}
                 <View style={{ gap: 6 }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
+                  <View style={driverStyles.sectionHeader}>
                     <MaterialCommunityIcons
                       name="alert-circle"
                       size={22}
@@ -928,13 +1004,7 @@ export default function DriverScreen() {
 
                 {/* Tip */}
                 <View style={{ gap: 6 }}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
+                  <View style={driverStyles.sectionHeader}>
                     <MaterialCommunityIcons
                       name="lightbulb-outline"
                       size={22}

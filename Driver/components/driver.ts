@@ -35,6 +35,22 @@ export const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
+  navigationAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+
+  navigationLink: {
+    color: '#FFFFFF',
+    fontWeight: '500',
+    textDecorationLine: 'underline',
+    fontSize: 14,
+    lineHeight: 18,
+    includeFontPadding: false,
+  },
+  
   nextStepsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -45,6 +61,19 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#FFFFFF',
+  },
+
+  sectionDivider: {
+    height: 1,
+    backgroundColor: '#6B7280',
+    marginTop: 8,
+    marginBottom: 14,
+  },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
 
   status: {
