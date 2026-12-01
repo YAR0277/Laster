@@ -1,9 +1,9 @@
 
 import type {
-    Coordinates,
-    GeocodingResult,
-    MappingProvider,
-    RouteInfo,
+  Coordinates,
+  GeocodingResult,
+  MappingProvider,
+  RouteInfo,
 } from './types';
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
@@ -13,10 +13,29 @@ const OSRM_URL = 'https://router.project-osrm.org';
 // Replace the contact value with a project contact email if available.
 const USER_AGENT = 'Laster/1.0 (Laster app)';
 
+type NominatimAddress = {
+  house_number?: string;
+  road?: string;
+  pedestrian?: string;
+  footway?: string;
+  residential?: string;
+  path?: string;
+  cycleway?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  hamlet?: string;
+  suburb?: string;
+  postcode?: string;
+};
+
 type NominatimResult = {
   lat: string;
   lon: string;
   display_name: string;
+  name?: string;
+  address?: NominatimAddress;
 };
 
 type OsrmRouteResponse = {
@@ -85,9 +104,49 @@ export const osmMappingProvider: MappingProvider = {
       throw new Error('Nominatim returned invalid coordinates.');
     }
 
+    const addressDetails = result.address ?? {};
+
+    const street =
+      addressDetails.road ??
+      addressDetails.pedestrian ??
+      addressDetails.footway ??
+      addressDetails.residential ??
+      addressDetails.path ??
+      addressDetails.cycleway;
+
+    const streetLine = [
+      addressDetails.house_number,
+      street,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const city =
+      addressDetails.city ??
+      addressDetails.town ??
+      addressDetails.village ??
+      addressDetails.municipality ??
+      addressDetails.hamlet ??
+      addressDetails.suburb;
+
+    const formattedAddress = [
+      result.name?.trim(),
+      streetLine,
+      city,
+      addressDetails.postcode,
+    ]
+      .filter((part): part is string => Boolean(part?.trim()))
+      .filter(
+        (part, index, parts) =>
+          parts.findIndex(
+            (item) => item.toLowerCase() === part.toLowerCase()
+          ) === index
+      )
+      .join(', ');
+
     return {
       coordinates: { latitude, longitude },
-      formattedAddress: result.display_name,
+      formattedAddress: formattedAddress || query,
     };
   },
 

@@ -32,16 +32,16 @@ const DIRECTION_ABBREVIATIONS: Record<string, string> = {
 const normalizeStreet = (street: string): string => {
   return street
     .replace(
-      /\b(Northeast|Northwest|Southeast|Southwest|North|South|East|West)$/i,
+      /\b(Road|Drive|Street|Avenue|Boulevard|Court|Lane|Parkway|Place|Terrace|Highway|Circle|Trail)(?=\s+(?:North|South|East|West|Northeast|Northwest|Southeast|Southwest|N|S|E|W|NE|NW|SE|SW)$|$)/i,
       (value) =>
-        DIRECTION_ABBREVIATIONS[
+        STREET_ABBREVIATIONS[
           value[0].toUpperCase() + value.slice(1).toLowerCase()
         ] ?? value
     )
     .replace(
-      /\b(Road|Drive|Street|Avenue|Boulevard|Court|Lane|Parkway|Place|Terrace|Highway|Circle|Trail)$/i,
+      /\b(Northeast|Northwest|Southeast|Southwest|North|South|East|West)$/i,
       (value) =>
-        STREET_ABBREVIATIONS[
+        DIRECTION_ABBREVIATIONS[
           value[0].toUpperCase() + value.slice(1).toLowerCase()
         ] ?? value
     );
@@ -98,7 +98,17 @@ export const formatTripAddress = (
       `${streetNumber} ${street}`,
     ].filter(Boolean).join(', ');
   } else if (cityIndex > 0) {
-    streetLine = parts.slice(0, cityIndex).join(' ');
+    const streetParts = parts.slice(0, cityIndex);
+
+    if (streetParts.length > 0) {
+      const lastIndex = streetParts.length - 1;
+
+      streetParts[lastIndex] = normalizeStreet(
+        streetParts[lastIndex]
+      );
+
+      streetLine = streetParts.join(', ');
+    }
   }
 
   const city = cityIndex >= 0 ? parts[cityIndex] : '';
