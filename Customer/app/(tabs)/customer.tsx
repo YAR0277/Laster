@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { formatTripAddress } from '@laster/common';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
@@ -926,7 +927,7 @@ export default function RenterScreen() {
           <View style={[customerStyles.infoContent, {flexDirection: 'row', alignItems: 'center'}]}>
             <Text style={customerStyles.infoLabel}>TO</Text>
             <Text style={[customerStyles.infoValue, {marginLeft: 12, flex: 1 }]}>
-              {to || '-'}
+              {formatTripAddress(to)}
             </Text>
           </View>
         </View>

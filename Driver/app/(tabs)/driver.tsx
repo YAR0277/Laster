@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { formatDisplayTripID } from '@laster/common';
+import { formatDisplayTripID, formatTripAddress } from '@laster/common';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,8 +21,6 @@ import { useTrip } from '../../data/trip';
 import { supabase } from '../../lib/supabase';
 
 const METERS_PER_MILE = 1609.344;
-const TRIP_RADIUS_MILES = 50;
-
 const distanceInMeters = (
   lat1: number,
   lon1: number,
@@ -802,12 +800,12 @@ export default function DriverScreen() {
 
             <Text style={driverStyles.tripText}>
               <Text style={driverStyles.tripLabel}>From: </Text>
-              {trip.from || '...'}
+              {formatTripAddress(trip.from)}
             </Text>
 
             <Text style={driverStyles.tripText}>
               <Text style={driverStyles.tripLabel}>To: </Text>
-              {trip.to || '...'}
+              {formatTripAddress(trip.to)}
             </Text>
 
             <Text style={driverStyles.tripText}>
