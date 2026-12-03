@@ -31,8 +31,7 @@ function ContactPage() {
         <span className="eyebrow">WE'RE HERE TO HELP</span>
         <h1>Contact Laster</h1>
         <p>
-          Have a question about a delivery, driving with Laster, or working
-          with us? Send us a message and we'll be glad to hear from you.
+          Have a question? Send us a message, we typically respond within one business day.
         </p>
       </section>
 
@@ -40,12 +39,7 @@ function ContactPage() {
         <aside className="contact-info">
           <h2>Get in touch</h2>
           <p>
-            Choose the contact method that works best for you. Our contact
-            details are placeholders while we set up Laster support.
-          </p>
-
-          <p className="response-expectation">
-            We typically respond within one business day.
+            Choose the contact method that works best for you.
           </p>
 
           <div className="contact-detail">
