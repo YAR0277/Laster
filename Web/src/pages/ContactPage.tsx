@@ -39,7 +39,8 @@ function ContactPage() {
         <aside className="contact-info">
           <h2>Get in touch</h2>
           <p>
-            Choose the contact method that works best for you.
+            Choose the contact method that works best for you. Our contact
+            details are placeholders while we set up Laster support.
           </p>
 
           <div className="contact-detail">
