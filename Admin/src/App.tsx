@@ -296,7 +296,16 @@ function App() {
       <main className="dashboard">
         <header className="topbar">
           <div className="brand">
-            <span className="brand-mark">L</span>
+          <img
+            src="/laster-icon.png"
+            alt="Laster"
+            style={{
+              width: 36,
+              height: 36,
+              objectFit: 'contain',
+              display: 'block',
+            }}
+          />
             <span>Laster <strong>Admin</strong></span>
           </div>
 
@@ -580,7 +589,16 @@ function App() {
     <main className="page">
       <section className="login-card">
         <div className="brand login-brand">
-          <span className="brand-mark">L</span>
+          <img
+            src="/laster-icon.png"
+            alt="Laster"
+            style={{
+              width: 36,
+              height: 36,
+              objectFit: 'contain',
+              display: 'block',
+            }}
+          />
           <span>Laster <strong>Admin</strong></span>
         </div>
 

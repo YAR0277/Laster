@@ -22,23 +22,11 @@
   gap: 11px;
   font-size: 21px;
   font-weight: 500;
-  color: #243747;
+  color: #1F222A;
   letter-spacing: -0.5px;
 }
 
 .brand strong {
-  font-weight: 700;
-}
-
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: #243f54;
-  color: white;
-  font-size: 21px;
   font-weight: 700;
 }
 
@@ -96,7 +84,7 @@
   margin-top: 5px;
   border: 0;
   border-radius: 6px;
-  background: #294b63;
+  background: #1F222A;
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -104,7 +92,7 @@
 }
 
 .primary-button:hover {
-  background: #1e394d;
+  background: #353842;
 }
 
 .primary-button:disabled {
