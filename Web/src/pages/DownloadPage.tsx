@@ -26,9 +26,13 @@ function DownloadPage() {
             <span className="download-link coming-soon">
               Google Play — Coming Soon
             </span>
-            <span className="download-link coming-soon">
-              Direct APK — Coming Soon
-            </span>
+            <a
+              className="download-link"
+              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-03/Laster-Customer.apk"
+              style={{ textDecoration: 'none' }}
+            >
+              Download APK
+            </a>
           </div>
         </article>
 
@@ -47,9 +51,13 @@ function DownloadPage() {
             <span className="download-link coming-soon">
               Google Play — Coming Soon
             </span>
-            <span className="download-link coming-soon">
-              Direct APK — Coming Soon
-            </span>
+            <a
+              className="download-link"
+              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-03/Laster-Driver.apk"
+              style={{ textDecoration: 'none' }}
+            >
+              Download APK
+            </a>
           </div>
         </article>
       </section>
