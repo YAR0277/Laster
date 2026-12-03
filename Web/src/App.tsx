@@ -3,8 +3,9 @@ import { useState } from 'react'
 import './App.css'
 import DownloadPage from './pages/DownloadPage'
 import DriversPage from './pages/DriversPage'
+import ContactPage from './pages/ContactPage'
 
-type Page = 'home' | 'download' | 'drivers'
+type Page = 'home' | 'download' | 'drivers' | 'contact'
 
 const deliveryCategories = [
   {
@@ -85,6 +86,12 @@ function Header({
           onClick={() => onNavigate('drivers')}
         >
           Online Drivers
+        </button>
+        <button
+          className={page === 'contact' ? 'nav-link active' : 'nav-link'}
+          onClick={() => onNavigate('contact')}
+        >
+          Contact
         </button>
       </nav>
     </header>
@@ -190,6 +197,10 @@ function Footer({ onNavigate }: { onNavigate: (page: Page) => void }) {
         <img src="/laster-icon.png" alt="" className="brand-icon" />
         Laster
       </button>
+      <div className="footer-contact">
+        <a href="mailto:support@laster.example">support@laster.example</a>
+        <a href="tel:+12025550147">(202) 555-0147</a>
+      </div>
       <span>© {new Date().getFullYear()} Laster</span>
     </footer>
   )
@@ -210,8 +221,10 @@ function App() {
         <HomePage />
       ) : page === 'download' ? (
         <DownloadPage />
-      ) : (
+      ) : page === 'drivers' ? (
         <DriversPage />
+      ) : (
+        <ContactPage />
       )}
       <Footer onNavigate={navigate} />
     </div>
