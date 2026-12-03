@@ -148,7 +148,7 @@ function HomePage() {
           />
           <div className="recipient-content">
             <span className="eyebrow">DELIVERY MADE EASIER</span>
-            <h2>From pickup to your doorstep.</h2>
+            <h2>From pickup to your door.</h2>
             <p>
               Find a local driver for your large-item delivery.
               No need to borrow a truck or figure out how to move
@@ -162,19 +162,19 @@ function HomePage() {
           <h2>A simpler way to move big items.</h2>
           <div className="steps-grid">
             <article className="step-card">
-              <span className="step-number">01</span>
-              <h3>Find a driver</h3>
-              <p>See local drivers available in your area.</p>
+              <span className="step-number">1</span>
+              <h3>Request a trip</h3>
+              <p>Provide the destination and item details.</p>
             </article>
             <article className="step-card">
-              <span className="step-number">02</span>
-              <h3>Arrange your delivery</h3>
-              <p>Provide the pickup, destination, and item details.</p>
+              <span className="step-number">2</span>
+              <h3>Meet your driver</h3>
+              <p>Get a notification when the pickup truck arrives.</p>
             </article>
             <article className="step-card">
-              <span className="step-number">03</span>
+              <span className="step-number">3</span>
               <h3>Get it delivered</h3>
-              <p>Your driver handles the trip to its destination.</p>
+              <p>Your driver brings your items to their destination.</p>
             </article>
           </div>
         </section>
