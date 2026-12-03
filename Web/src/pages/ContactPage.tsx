@@ -44,6 +44,10 @@ function ContactPage() {
             details are placeholders while we set up Laster support.
           </p>
 
+          <p className="response-expectation">
+            We typically respond within one business day.
+          </p>
+
           <div className="contact-detail">
             <span className="contact-detail-label">Email</span>
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
