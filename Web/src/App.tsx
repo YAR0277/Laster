@@ -80,7 +80,7 @@ function Header({
           onClick={() => onNavigate('download')}
         >
           Download App
-        </button>        
+        </button>
         <button
           className={page === 'drivers' ? 'nav-link active' : 'nav-link'}
           onClick={() => onNavigate('drivers')}
@@ -197,10 +197,6 @@ function Footer({ onNavigate }: { onNavigate: (page: Page) => void }) {
         <img src="/laster-icon.png" alt="" className="brand-icon" />
         Laster
       </button>
-      <div className="footer-contact">
-        <a href="mailto:support@laster.example">support@laster.example</a>
-        <a href="tel:+12025550147">(202) 555-0147</a>
-      </div>
       <span>© {new Date().getFullYear()} Laster</span>
     </footer>
   )
