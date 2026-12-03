@@ -474,3 +474,8 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/arrive-trip/index.ts"
+
+[functions.get-online-drivers]
+enabled = true
+verify_jwt = false
+

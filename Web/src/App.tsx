@@ -1,8 +1,8 @@
 
-import 'leaflet/dist/leaflet.css'
 import { useState } from 'react'
-import { MapContainer, TileLayer } from 'react-leaflet'
 import './App.css'
+import DownloadPage from './pages/DownloadPage'
+import DriversPage from './pages/DriversPage'
 
 type Page = 'home' | 'download' | 'drivers'
 
@@ -180,113 +180,6 @@ function HomePage() {
         </section>
       </main>
     </>
-  )
-}
-
-function DownloadPage() {
-  return (
-    <main className="download-page">
-      <section className="download-heading">
-        <span className="eyebrow">GET STARTED WITH LASTER</span>
-        <h1>Download the Laster Apps</h1>
-        <p>
-          Whether you're looking for a delivery or ready to become
-          a Laster driver, there's an app for you.
-        </p>
-      </section>
-
-      <section className="download-grid">
-        <article className="download-card">
-          <img
-            src="/laster-icon.png"
-            alt="Laster app icon"
-            className="download-app-icon"
-          />
-          <h2>Laster</h2>
-          <p>
-            Need something large picked up and delivered?
-            Find a local pickup truck and driver.
-          </p>
-          <div className="download-options">
-            <span className="download-link coming-soon">
-              Google Play — Coming Soon
-            </span>
-            <span className="download-link coming-soon">
-              Direct APK — Coming Soon
-            </span>
-          </div>
-        </article>
-
-        <article className="download-card">
-          <img
-            src="/laster-driver-icon.jpeg"
-            alt="Laster Driver app icon"
-            className="download-app-icon"
-          />
-          <h2>Laster Driver</h2>
-          <p>
-            Have a pickup truck? Join the Laster driver network
-            and accept delivery requests.
-          </p>
-          <div className="download-options">
-            <span className="download-link coming-soon">
-              Google Play — Coming Soon
-            </span>
-            <span className="download-link coming-soon">
-              Direct APK — Coming Soon
-            </span>
-          </div>
-        </article>
-      </section>
-    </main>
-  )
-}
-
-function DriversPage() {
-  return (
-    <main className="drivers-page">
-      <section className="drivers-heading">
-        <span className="eyebrow">LASTER DRIVER NETWORK</span>
-        <p>
-          See where drivers are online and available.
-        </p>
-      </section>
-
-      <section className="map-section">
-        <div className="map-heading">
-          <div>
-            <h2>Online Drivers</h2>
-            <p>United States</p>
-          </div>
-          <span className="driver-status">
-            <span className="status-dot" />
-            Live locations
-          </span>
-        </div>
-
-        <div className="map-container">
-          <MapContainer
-            center={[39.5, -98.35]}
-            zoom={4}
-            minZoom={3}
-            maxZoom={10}
-            scrollWheelZoom={true}
-            className="drivers-map"
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-          </MapContainer>
-        </div>
-
-        <p className="map-disclaimer">
-          Driver locations will appear here when the public location
-          service is connected. Locations displayed on this map will
-          be approximate to protect driver privacy.
-        </p>
-      </section>
-    </main>
   )
 }
 
