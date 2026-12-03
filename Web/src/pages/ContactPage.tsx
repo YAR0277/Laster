@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 
-const SUPPORT_EMAIL = 'support@laster.example'
-const SUPPORT_PHONE = '(202) 555-0147'
+const SUPPORT_EMAIL = 'support@lasterapp.com'
 
 function ContactPage() {
   const [name, setName] = useState('')
@@ -9,7 +8,7 @@ function ContactPage() {
   const [topic, setTopic] = useState('Customer support')
   const [message, setMessage] = useState('')
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const subject = `Laster website inquiry: ${topic}`
@@ -46,11 +45,6 @@ function ContactPage() {
           <div className="contact-detail">
             <span className="contact-detail-label">Email</span>
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-          </div>
-
-          <div className="contact-detail">
-            <span className="contact-detail-label">Telephone</span>
-            <a href="tel:+12025550147">{SUPPORT_PHONE}</a>
           </div>
         </aside>
 
