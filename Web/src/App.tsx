@@ -1,6 +1,6 @@
- 
-import { useState } from 'react'
+ import { useState } from 'react'
 import './App.css'
+import CustomerSituations from './components/CustomerSituations'
 import ContactPage from './pages/ContactPage'
 import DownloadPage from './pages/DownloadPage'
 import DriversPage from './pages/DriversPage'
@@ -128,7 +128,7 @@ function HomePage() {
       <main>
         <section className="hero-section">
           <div className="hero-content">
-            <span className="eyebrow">TRANSPORTING ITEMS WITH LOCAL PICKUP TRUCKS.</span>
+            <span className="eyebrow">A SIMPLER WAY TO MOVE BIG ITEMS.</span>
             <h1 className="hero-headline">
               <span>Large Items.</span>
               <span>Local Drivers.</span>
@@ -147,15 +147,8 @@ function HomePage() {
           />
         </section>
 
-        <section className="intro-section">
-          <span className="eyebrow">WHAT CAN WE MOVE?</span>
-          <p>
-            From a single piece of furniture to equipment for your home
-            or business, Laster helps you find local transportation for
-            the items you need moved.
-          </p>
-        </section>
-
+        <CustomerSituations />
+        
         <section className="categories-section">
           <div className="category-grid">
             {deliveryCategories.map((category) => (
@@ -177,11 +170,9 @@ function HomePage() {
             alt="Customer receiving a delivery"
           />
           <div className="recipient-content">
-            <span className="eyebrow">DELIVERY MADE EASIER</span>
             <h2>From pickup to your door.</h2>
             <p>
-              Find a local driver for your large-item delivery.
-              No need to borrow a truck or figure out how to move
+              No need to figure out how to move
               bulky purchases yourself.
             </p>
           </div>
@@ -189,7 +180,6 @@ function HomePage() {
 
         <section className="how-section">
           <span className="eyebrow">HOW LASTER WORKS</span>
-          <h2>A simpler way to move big items.</h2>
           <div className="steps-grid">
             <article className="step-card">
               <span className="step-number">1</span>

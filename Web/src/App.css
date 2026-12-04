@@ -357,9 +357,13 @@
   border-radius: 12px;
 }
 
+.step-card h3 {
+  display: inline;
+}
+
 .step-number {
-  display: block;
-  margin-bottom: 20px;
+  display: inline;
+  margin-right: 8px;
   color: #8b5cf6;
   font-size: 27px;
   font-weight: 800;

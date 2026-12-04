@@ -1,0 +1,91 @@
+.customer-situations {
+  padding: 64px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.situations-heading {
+  text-align: center;
+  margin-bottom: 36px;
+}
+
+.situations-heading h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: inherit;
+}
+
+.situations-heading p {
+  font-size: 17px;
+  color: #777;
+}
+
+.situations-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.situation-card {
+  padding: 28px 24px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-height: 205px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.situation-icon {
+  font-size: 32px;
+  margin-bottom: 18px;
+}
+
+.situation-card blockquote {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0 0 22px;
+  color: #263746;
+  flex: 1;
+}
+
+.situation-category {
+  color: #8B5CF6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+
+.situations-footer {
+  text-align: center;
+  margin-top: 38px;
+}
+
+.situations-footer h3 {
+  font-size: 23px;
+  margin-bottom: 8px;
+  color: #263746;
+}
+
+.situations-footer p {
+  color: #666;
+  font-size: 16px;
+}
+
+@media (max-width: 700px) {
+  .situations-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .situation-card {
+    min-height: auto;
+  }
+
+  .customer-situations {
+    padding: 44px 18px;
+  }
+}
