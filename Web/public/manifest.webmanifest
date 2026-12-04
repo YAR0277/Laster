@@ -1,0 +1,18 @@
+{
+  "name": "Laster",
+  "short_name": "Laster",
+  "description": "Local drivers for large-item delivery.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#263746",
+  "icons": [
+    {
+      "src": "/laster-icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
