@@ -61,11 +61,25 @@ function isProcessingClaimActive(value: string | null) {
   return Date.now() - startedAt < 5 * 60 * 1000
 }
 
+function localDateKey(value: string) {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) return ''
+
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
 function Transfers() {
   const [transfers, setTransfers] = useState<Transfer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<StatusFilter>('all')
+  const [driverFilter, setDriverFilter] = useState('')
+  const [dateFilter, setDateFilter] = useState('')
   const [retryingTripId, setRetryingTripId] = useState<string | null>(null)
   const [retryMessage, setRetryMessage] = useState('')  
 
@@ -131,23 +145,48 @@ function Transfers() {
     }
   }, [])
 
-  const filteredTransfers = transfers.filter(
-    (transfer) => filter === 'all' || transfer.transfer_status === filter,
+  const driverOptions = Array.from(
+    new Map(
+      transfers.map((transfer) => [
+        transfer.driver_id,
+        {
+          driver_id: transfer.driver_id,
+          driver_name: transfer.driver_name,
+        },
+      ]),
+    ).values(),
+  ).sort((a, b) =>
+    (a.driver_name || 'Unknown driver').localeCompare(
+      b.driver_name || 'Unknown driver',
+    ),
   )
 
-  const pendingCount = transfers.filter(
+  const filteredTransfers = transfers.filter((transfer) => {
+    const matchesStatus =
+      filter === 'all' || transfer.transfer_status === filter
+
+    const matchesDriver =
+      !driverFilter || transfer.driver_id === driverFilter
+
+    const matchesDate =
+      !dateFilter || localDateKey(transfer.created_at) === dateFilter
+
+    return matchesStatus && matchesDriver && matchesDate
+  })
+
+  const pendingCount = filteredTransfers.filter(
     (transfer) => transfer.transfer_status === 'pending',
   ).length
 
-  const failedCount = transfers.filter(
+  const failedCount = filteredTransfers.filter(
     (transfer) => transfer.transfer_status === 'failed',
   ).length
 
-  const transferredCount = transfers.filter(
+  const transferredCount = filteredTransfers.filter(
     (transfer) => transfer.transfer_status === 'transferred',
   ).length
 
-  const transferredTotal = transfers
+  const transferredTotal = filteredTransfers
     .filter((transfer) => transfer.transfer_status === 'transferred')
     .reduce(
       (total, transfer) => total + Number(transfer.transfer_amount),
@@ -204,6 +243,27 @@ function Transfers() {
                 <option value="reversed">Reversed</option>
               </select>
 
+              <select
+                value={driverFilter}
+                onChange={(event) => setDriverFilter(event.target.value)}
+                aria-label="Filter transfers by driver"
+              >
+                <option value="">All drivers</option>
+                {driverOptions.map((driver) => (
+                  <option key={driver.driver_id} value={driver.driver_id}>
+                    {driver.driver_name || 'Unknown driver'}
+                  </option>
+                ))}
+              </select>
+
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(event) => setDateFilter(event.target.value)}
+                aria-label="Filter transfers by created date"
+                title="Filter by created date"
+              />
+
               <button
                 className="refresh-button"
                 onClick={() => {
@@ -239,7 +299,7 @@ function Transfers() {
             <p className="empty-state">
               {transfers.length === 0
                 ? 'No transfers found.'
-                : 'No transfers match this status.'}
+                : 'No transfers match the selected filters.'}
             </p>
           ) : (
             <div className="transfer-table-wrapper">
