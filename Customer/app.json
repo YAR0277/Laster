@@ -5,7 +5,7 @@
     "owner": "laster-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/laster-icon-transparent.png",
+    "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "laster",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -17,7 +17,7 @@
       "package": "com.laster.customer",
       "adaptiveIcon": {
         "backgroundColor": "#263746",
-        "foregroundImage": "./assets/images/laster-icon-transparent.png"
+        "foregroundImage": "../Common/assets/branding/laster-icon-transparent.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -44,7 +44,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/laster-icon-transparent.png",
+          "image": "../Common/assets/branding/laster-icon-transparent.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#263746",

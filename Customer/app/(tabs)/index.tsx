@@ -160,7 +160,7 @@ export default function HomeScreen() {
 
         <View style={indexStyles.headerBrand}>
           <Image
-            source={require('../../assets/images/laster-icon-transparent.png')}
+            source={require('../../../Common/assets/branding/laster-icon-transparent.png')}
             style={indexStyles.headerLogo}
           />
           <Text style={indexStyles.headerTitle}>Laster</Text>

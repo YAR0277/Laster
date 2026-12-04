@@ -44,3 +44,8 @@ app-example
 /android/
 /Driver/android/
 /Customer/android/
+
+# Generated branding copies for Vite apps
+/Admin/public/laster-icon.png
+/Web/public/laster-icon.png
+/Web/public/laster-driver-icon.jpeg

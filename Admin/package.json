@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node ../Common/scripts/copy-branding.mjs admin",
+    "prebuild": "node ../Common/scripts/copy-branding.mjs admin"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

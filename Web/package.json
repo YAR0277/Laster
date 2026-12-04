@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node ../Common/scripts/copy-branding.mjs web",
+    "prebuild": "node ../Common/scripts/copy-branding.mjs web"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
