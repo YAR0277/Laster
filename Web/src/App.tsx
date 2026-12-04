@@ -1,9 +1,9 @@
  
 import { useState } from 'react'
 import './App.css'
+import ContactPage from './pages/ContactPage'
 import DownloadPage from './pages/DownloadPage'
 import DriversPage from './pages/DriversPage'
-import ContactPage from './pages/ContactPage'
 
 type Page = 'home' | 'download' | 'drivers' | 'contact'
 
@@ -128,15 +128,14 @@ function HomePage() {
       <main>
         <section className="hero-section">
           <div className="hero-content">
-            <span className="eyebrow">TRANSPORTING CARGO WITH LOCAL PICKUP TRUCK DRIVERS.</span>
+            <span className="eyebrow">TRANSPORTING ITEMS WITH LOCAL PICKUP TRUCKS.</span>
             <h1 className="hero-headline">
               <span>Large Items.</span>
               <span>Local Drivers.</span>
               <span>Easy Delivery.</span>
             </h1>
             <p>
-              Need something large picked up and delivered? Laster connects
-              you with local drivers and their pickup trucks to move the
+              Laster connects you with local drivers and their pickup trucks to move the
               things that don't fit in an ordinary car.
             </p>
           </div>
