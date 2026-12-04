@@ -9,7 +9,7 @@
   "theme_color": "#263746",
   "icons": [
     {
-      "src": "/laster-icon.png",
+      "src": "/laster-icon-transparent.png",
       "sizes": "any",
       "type": "image/png",
       "purpose": "any"

@@ -9,7 +9,11 @@ const app = process.argv[2];
 
 const filesByApp = {
   admin: ['laster-icon.png'],
-  web: ['laster-icon.png', 'laster-driver-icon.jpeg'],
+  web: [
+    'laster-icon.png',
+    'laster-icon-transparent.png',
+    'laster-driver-icon.jpeg',
+  ],
 };
 
 if (!filesByApp[app]) {
