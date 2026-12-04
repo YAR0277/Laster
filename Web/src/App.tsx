@@ -1,4 +1,4 @@
-
+ 
 import { useState } from 'react'
 import './App.css'
 import DownloadPage from './pages/DownloadPage'
@@ -57,39 +57,63 @@ function Header({
   page: Page
   onNavigate: (page: Page) => void
 }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const handleNavigate = (nextPage: Page) => {
+    onNavigate(nextPage)
+    setMenuOpen(false)
+  }
+
   return (
     <header className="site-header">
       <button
         className="brand"
-        onClick={() => onNavigate('home')}
+        onClick={() => handleNavigate('home')}
         aria-label="Laster home"
       >
         <img src="/laster-icon.png" alt="" className="brand-icon" />
         <span>Laster</span>
       </button>
 
-      <nav className="main-nav" aria-label="Main navigation">
+      <button
+        className="menu-toggle"
+        type="button"
+        aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={menuOpen}
+        aria-controls="main-navigation"
+        onClick={() => setMenuOpen(!menuOpen)}
+      >
+        <span />
+        <span />
+        <span />
+      </button>
+
+      <nav
+        id="main-navigation"
+        className={menuOpen ? 'main-nav open' : 'main-nav'}
+        aria-label="Main navigation"
+      >
         <button
           className={page === 'home' ? 'nav-link active' : 'nav-link'}
-          onClick={() => onNavigate('home')}
+          onClick={() => handleNavigate('home')}
         >
           Home
         </button>
         <button
           className={page === 'download' ? 'nav-link active' : 'nav-link'}
-          onClick={() => onNavigate('download')}
+          onClick={() => handleNavigate('download')}
         >
           Download App
         </button>
         <button
           className={page === 'drivers' ? 'nav-link active' : 'nav-link'}
-          onClick={() => onNavigate('drivers')}
+          onClick={() => handleNavigate('drivers')}
         >
           Online Drivers
         </button>
         <button
           className={page === 'contact' ? 'nav-link active' : 'nav-link'}
-          onClick={() => onNavigate('contact')}
+          onClick={() => handleNavigate('contact')}
         >
           Contact
         </button>
