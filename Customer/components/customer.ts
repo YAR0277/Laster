@@ -84,6 +84,12 @@ export const styles = StyleSheet.create({
     marginLeft: 8,
   },
 
+  findingDrivers: {
+    marginTop: 12,
+    marginBottom: 12,
+    paddingVertical: 6,
+  },
+
   infoContent: {
     flexDirection: 'row',
     alignItems: 'center',

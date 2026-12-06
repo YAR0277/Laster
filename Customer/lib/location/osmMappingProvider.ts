@@ -74,80 +74,101 @@ export const osmMappingProvider: MappingProvider = {
       addressdetails: '1',
     });
 
-    const response = await fetch(
-      `${NOMINATIM_URL}/search?${params.toString()}`,
-      {
-        headers: {
-          'User-Agent': USER_AGENT,
-        },
-      }
-    );
+    const controller = new AbortController();
+    let timedOut = false;
 
-    if (!response.ok) {
-      throw new Error(
-        `Nominatim geocoding failed: HTTP ${response.status}`
+    const timeoutID = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
+
+    try {
+      const response = await fetch(
+        `${NOMINATIM_URL}/search?${params.toString()}`,
+        {
+          headers: {
+            'User-Agent': USER_AGENT,
+          },
+          signal: controller.signal,
+        }
       );
+
+      if (!response.ok) {
+        throw new Error(
+          `Nominatim geocoding failed: HTTP ${response.status}`
+        );
+      }
+
+      const results = await response.json() as NominatimResult[];
+
+      if (!results.length) return null;
+
+      const result = results[0];
+      const latitude = Number(result.lat);
+      const longitude = Number(result.lon);
+
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
+        throw new Error('Nominatim returned invalid coordinates.');
+      }
+
+      const addressDetails = result.address ?? {};
+
+      const street =
+        addressDetails.road ??
+        addressDetails.pedestrian ??
+        addressDetails.footway ??
+        addressDetails.residential ??
+        addressDetails.path ??
+        addressDetails.cycleway;
+
+      const streetLine = [
+        addressDetails.house_number,
+        street,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const city =
+        addressDetails.city ??
+        addressDetails.town ??
+        addressDetails.village ??
+        addressDetails.municipality ??
+        addressDetails.hamlet ??
+        addressDetails.suburb;
+
+      const formattedAddress = [
+        result.name?.trim(),
+        streetLine,
+        city,
+        addressDetails.postcode,
+      ]
+        .filter((part): part is string => Boolean(part?.trim()))
+        .filter(
+          (part, index, parts) =>
+            parts.findIndex(
+              (item) => item.toLowerCase() === part.toLowerCase()
+            ) === index
+        )
+        .join(', ');
+
+      return {
+        coordinates: { latitude, longitude },
+        formattedAddress: formattedAddress || query,
+      };
+    } catch (error) {
+      if (timedOut) {
+        const timeoutError = new Error('Address lookup timed out.');
+        timeoutError.name = 'TimeoutError';
+        throw timeoutError;
+      }
+
+      throw error;
+    } finally {
+      clearTimeout(timeoutID);
     }
-
-    const results = await response.json() as NominatimResult[];
-
-    if (!results.length) return null;
-
-    const result = results[0];
-    const latitude = Number(result.lat);
-    const longitude = Number(result.lon);
-
-    if (
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      throw new Error('Nominatim returned invalid coordinates.');
-    }
-
-    const addressDetails = result.address ?? {};
-
-    const street =
-      addressDetails.road ??
-      addressDetails.pedestrian ??
-      addressDetails.footway ??
-      addressDetails.residential ??
-      addressDetails.path ??
-      addressDetails.cycleway;
-
-    const streetLine = [
-      addressDetails.house_number,
-      street,
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const city =
-      addressDetails.city ??
-      addressDetails.town ??
-      addressDetails.village ??
-      addressDetails.municipality ??
-      addressDetails.hamlet ??
-      addressDetails.suburb;
-
-    const formattedAddress = [
-      result.name?.trim(),
-      streetLine,
-      city,
-      addressDetails.postcode,
-    ]
-      .filter((part): part is string => Boolean(part?.trim()))
-      .filter(
-        (part, index, parts) =>
-          parts.findIndex(
-            (item) => item.toLowerCase() === part.toLowerCase()
-          ) === index
-      )
-      .join(', ');
-
-    return {
-      coordinates: { latitude, longitude },
-      formattedAddress: formattedAddress || query,
-    };
   },
 
   async doReverseGeocode(
@@ -187,7 +208,8 @@ export const osmMappingProvider: MappingProvider = {
 
   async calcRouteDistance(
     origin: Coordinates,
-    destination: Coordinates
+    destination: Coordinates,
+    signal?: AbortSignal
   ): Promise<RouteInfo | null> {
     if (
       !validCoordinates(origin) ||
@@ -203,7 +225,8 @@ export const osmMappingProvider: MappingProvider = {
     ].join(';');
 
     const response = await fetch(
-      `${OSRM_URL}/route/v1/driving/${coordinates}?overview=false&steps=false`
+      `${OSRM_URL}/route/v1/driving/${coordinates}?overview=false&steps=false`,
+      { signal }
     );
 
     if (!response.ok) {

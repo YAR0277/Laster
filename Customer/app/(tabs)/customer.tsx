@@ -29,6 +29,15 @@ import { osmMappingProvider } from '../../lib/location/osmMappingProvider';
 import type { Coordinates } from '../../lib/location/types';
 import { supabase } from '../../lib/supabase';
 
+const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
+
+const ROUTE_CONNECTION_TIMEOUT_MESSAGE =
+  'Secure a stable internet connection then restart the App and try again.';
+
+// Persists while the app's JavaScript runtime remains running.
+// A full app restart resets this flag.
+let routeConnectionFailedThisSession = false;
+
 export default function RenterScreen() {
   const [to, setTo] = useState('');
   const [cargo, setCargo] = useState('');
@@ -64,6 +73,12 @@ export default function RenterScreen() {
   const [routeError, setRouteError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (routeConnectionFailedThisSession) {
+      setCalculatingRoute(false);
+      setRouteError(ROUTE_CONNECTION_TIMEOUT_MESSAGE);
+      return;
+    }
+
     if (!originLocation || !toLocation) {
       setCalculatingRoute(false);
       setRouteError(null);
@@ -71,6 +86,47 @@ export default function RenterScreen() {
     }
 
     let cancelled = false;
+    let activeController: AbortController | null = null;
+
+    const runWithTimeout = async <T,>(
+      request: (signal: AbortSignal) => Promise<T>
+    ): Promise<T> => {
+      const controller = new AbortController();
+      activeController = controller;
+
+      let timedOut = false;
+
+      const timeoutID = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, ROUTE_REQUEST_TIMEOUT_MS);
+
+      try {
+        const result = await request(controller.signal);
+
+        if (timedOut) {
+          const timeoutError = new Error('Route request timed out.');
+          timeoutError.name = 'TimeoutError';
+          throw timeoutError;
+        }
+
+        return result;
+      } catch (error) {
+        if (timedOut) {
+          const timeoutError = new Error('Route request timed out.');
+          timeoutError.name = 'TimeoutError';
+          throw timeoutError;
+        }
+
+        throw error;
+      } finally {
+        clearTimeout(timeoutID);
+
+        if (activeController === controller) {
+          activeController = null;
+        }
+      }
+    };
 
     const calculateRoute = async () => {
       setCalculatingRoute(true);
@@ -79,10 +135,13 @@ export default function RenterScreen() {
       setRouteError(null);
 
       try {
-        // Calculate driving distance.
-        const route = await osmMappingProvider.calcRouteDistance(
-          originLocation,
-          toLocation
+        // Calculate driving distance (15-second timeout).
+        const route = await runWithTimeout((signal) =>
+          osmMappingProvider.calcRouteDistance(
+            originLocation,
+            toLocation,
+            signal
+          )
         );
 
         if (cancelled) return;
@@ -95,11 +154,14 @@ export default function RenterScreen() {
         const miles = route.distanceMeters / 1609.344;
         setRouteDistance(miles);
 
-        // Calculate estimated fare.
+        // Calculate estimated fare (15-second timeout).
         const { data: fareResult, error: fareError } =
-          await supabase.functions.invoke('calculate-fare', {
-            body: { miles },
-          });
+          await runWithTimeout((signal) =>
+            supabase.functions.invoke('calculate-fare', {
+              body: { miles },
+              signal,
+            })
+          );
 
         if (cancelled) return;
 
@@ -110,9 +172,17 @@ export default function RenterScreen() {
         setRouteFare(fareResult.fare);
 
       } catch (error) {
+        if (cancelled) return;
+
         console.error('Route or fare calculation failed:', error);
 
-        if (!cancelled) {
+        if (
+          error instanceof Error &&
+          error.name === 'TimeoutError'
+        ) {
+          routeConnectionFailedThisSession = true;
+          setRouteError(ROUTE_CONNECTION_TIMEOUT_MESSAGE);
+        } else {
           setRouteError('Unable to calculate the route or fare.');
         }
       } finally {
@@ -122,10 +192,11 @@ export default function RenterScreen() {
       }
     };
 
-    calculateRoute();
+    void calculateRoute();
 
     return () => {
       cancelled = true;
+      activeController?.abort();
     };
   }, [originLocation, toLocation]);
 
@@ -316,6 +387,14 @@ export default function RenterScreen() {
   const resolveDestination = async (): Promise<Coordinates | null> => {
     const address = to.trim();
 
+    if (routeConnectionFailedThisSession) {
+      Alert.alert(
+        'Internet Connection Timeout',
+        ROUTE_CONNECTION_TIMEOUT_MESSAGE
+      );
+      return null;
+    }
+
     if (!address) {
       Alert.alert('Destination Required', 'Please enter a destination.');
       return null;
@@ -324,8 +403,7 @@ export default function RenterScreen() {
     setResolvingDestination(true);
 
     try {
-      const result = await osmMappingProvider.doGeocode(address);
-            
+      const result = await osmMappingProvider.doGeocode(address);            
       if (!result) {
         Alert.alert(
           'Destination Not Found',
@@ -341,10 +419,23 @@ export default function RenterScreen() {
     } catch (error) {
       console.warn('Destination lookup failed:', error);
 
-      Alert.alert(
-        'Location Error',
-        'Could not look up the destination. Please try again.'
-      );
+      if (
+        error instanceof Error &&
+        error.name === 'TimeoutError'
+      ) {
+        routeConnectionFailedThisSession = true;
+
+        Alert.alert(
+          'Internet Connection Timeout',
+          ROUTE_CONNECTION_TIMEOUT_MESSAGE
+        );
+      } else {
+        Alert.alert(
+          'Location Error',
+          'Could not look up the destination. Please try again.'
+        );
+      }
+
       return null;
     } finally {
       setResolvingDestination(false);
@@ -982,6 +1073,10 @@ export default function RenterScreen() {
         {/* Abort Trip */}
         {status === 'Requested' && (
           <>
+            <Text style={[customerStyles.infoValue, customerStyles.findingDrivers]}>
+              Finding drivers...
+            </Text>
+
             <Pressable
               style={[
                 customerStyles.abortButton,
@@ -1058,6 +1153,33 @@ export default function RenterScreen() {
             />
           </Pressable>
         )}        
+
+        {/* Cancel — only before trip is submitted */}
+        {status === 'Not submitted' && (
+          <Pressable
+            style={[
+              customerStyles.abortButton,
+              { backgroundColor: '#555C68' },
+              (requestingTrip || resolvingDestination) && {
+                opacity: 0.6,
+              },
+            ]}
+            onPress={() => {
+              void startNewTrip();
+            }}
+            disabled={requestingTrip || resolvingDestination}
+          >
+            <Text style={customerStyles.abortButtonText}>
+              Cancel
+            </Text>
+
+            <MaterialCommunityIcons
+              name="close"
+              size={22}
+              color="#FFFFFF"
+            />
+          </Pressable>
+        )}
 
         {/* Accepted */}
         {status === 'Accepted' && (

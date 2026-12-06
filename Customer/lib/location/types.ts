@@ -30,6 +30,7 @@ export interface MappingProvider {
 
   calcRouteDistance(
     origin: Coordinates,
-    destination: Coordinates
+    destination: Coordinates,
+    signal?: AbortSignal
   ): Promise<RouteInfo | null>;
 }
