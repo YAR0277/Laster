@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import CustomerAccountButton from '../../components/CustomerAccountButton';
@@ -12,43 +12,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
   const [averageFare, setAverageFare] = useState<number | null>(null);
-  const [pickupsAvailable, setPickupsAvailable] = useState<number | null>(null);
   const [averageDistance, setAverageDistance] = useState<number | null>(null);
   const { user } = useAuth();
   
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-
-      const loadPickupsAvailable = async () => {
-        const { count, error } = await supabase
-          .from('drivers')
-          .select('*', { count: 'exact', head: true })
-          .eq('is_available', true);
-
-        if (cancelled) return;
-
-        if (error) {
-          console.error('Load available pickups error:', error.message);
-          return;
-        }
-
-        setPickupsAvailable(count ?? 0);
-      };
-
-      void loadPickupsAvailable();
-
-      const interval = setInterval(() => {
-        void loadPickupsAvailable();
-      }, 15000);
-
-      return () => {
-        cancelled = true;
-        clearInterval(interval);
-      };
-    }, [])
-  );
-
   useEffect(() => {
     const customerID = user?.id;
     let cancelled = false;
@@ -231,25 +197,6 @@ export default function HomeScreen() {
 
       {/* Statistics */}
       <View style={indexStyles.homeCard}>
-        <View style={indexStyles.statRow}>
-          <View style={[indexStyles.statIconCircle, indexStyles.customerIcon]}>
-            <MaterialCommunityIcons
-              name="car-pickup"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>PICKUPS AVAILABLE</Text>
-            <Text style={indexStyles.statValue}>
-              {pickupsAvailable !== null ? pickupsAvailable : '—'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={indexStyles.statSeparator} />
-
         <View style={indexStyles.statRow}>
           <View style={[indexStyles.statIconCircle, indexStyles.customerIcon]}>
             <MaterialCommunityIcons
