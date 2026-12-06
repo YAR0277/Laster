@@ -52,6 +52,7 @@ export default function DriverAccountScreen() {
   const [insuranceCompany, setInsuranceCompany] = useState('');
   const [insuranceExpirationDate, setInsuranceExpirationDate] = useState('');
   const [accountMode, setAccountMode] = useState<'login' | 'open'>('login');
+  const [certificationAccepted, setCertificationAccepted] = useState(false);
   const hasAccount = supabaseAuthUser !== null && driver !== null;
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutStatus, setPayoutStatus] = useState<
@@ -181,8 +182,7 @@ export default function DriverAccountScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshTrips();
-      void verifyPayoutStatus();
-    }, [refreshTrips, verifyPayoutStatus])
+    }, [refreshTrips])
   );
 
   useEffect(() => {
@@ -321,6 +321,14 @@ export default function DriverAccountScreen() {
       Alert.alert(
         'Invalid Password',
         'Your password must be at least 6 characters.'
+      );
+      return;
+    }
+
+    if (!certificationAccepted) {
+      Alert.alert(
+        'Certification Required',
+        'Please confirm that the information you provided is true and accurate before opening your account.'
       );
       return;
     }
@@ -1056,6 +1064,48 @@ export default function DriverAccountScreen() {
         </View>
       )}
 
+      {/* New Account Certification */}
+      {!hasAccount && accountMode === 'open' && (
+        <Pressable
+          onPress={() =>
+            setCertificationAccepted((accepted) => !accepted)
+          }
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: certificationAccepted }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            marginTop: 12,
+            marginBottom: 12,
+            gap: 10,
+          }}
+        >
+          <MaterialCommunityIcons
+            name={
+              certificationAccepted
+                ? 'checkbox-marked'
+                : 'checkbox-blank-outline'
+            }
+            size={24}
+            color={certificationAccepted ? '#8B5CF6' : '#B8BCC4'}
+          />
+
+          <Text
+            style={{
+              color: '#D8DCE3',
+              fontSize: 14,
+              lineHeight: 21,
+              flex: 1,
+            }}
+          >
+            I certify that all information I have provided to Laster is
+            true, accurate, and complete to the best of my knowledge. I
+            understand that providing false or misleading information
+            may have legal consequences and may result in the termination
+            of my Laster account.
+          </Text>
+        </Pressable>
+      )}
 
       {/* Update Account */}
       {hasAccount && (

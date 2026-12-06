@@ -4,8 +4,10 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState
 } from 'react';
+import { Alert } from 'react-native';
 
 import { mapTripRow } from '@laster/common';
 import { supabase } from '../lib/supabase';
@@ -27,6 +29,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const { loading: authLoading } = useAuth();
   const { driver, loading: driverLoading } = useDriver();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const previousTrips = useRef<Trip[]>([]);
 
   const refreshTrips = useCallback(async () => {
     if (authLoading || driverLoading) {
@@ -39,7 +42,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
       .order('trip_id', { ascending: true });
 
     if (!driver) {
-      setTrips([]);
+      previousTrips.current = [];
+      setTrips((currentTrips) =>
+        currentTrips.length === 0 ? currentTrips : []
+      );
       return;
     }
 
@@ -60,7 +66,28 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setTrips(data.map(mapTripRow));
+    const updatedTrips = data.map(mapTripRow);
+
+    if (
+      updatedTrips.some((updatedTrip) =>
+        previousTrips.current.some(
+          (previousTrip) =>
+            previousTrip.tripID === updatedTrip.tripID &&
+            (previousTrip.status === 'Accepted' ||
+              previousTrip.status === 'Arrived') &&
+            updatedTrip.status === 'Completed'
+        )
+      )
+    ) {
+      Alert.alert(
+        'Trip Completed',
+        'Please go to Payouts to review your payout options.',
+        [{ text: 'OK' }]
+      );
+    }
+
+    previousTrips.current = updatedTrips;
+    setTrips(updatedTrips);
   }, [
     authLoading,
     driverLoading,
