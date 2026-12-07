@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  AppState,
   Image,
   Modal,
   Pressable,
@@ -43,6 +44,7 @@ export default function RenterScreen() {
   const [cargo, setCargo] = useState('');
   const [cargoPhoto, setCargoPhoto] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
+  const restoredTripIDRef = useRef<string | null>(null);  
   const [cameraPermission, requestCameraPermission] =
     useCameraPermissions();
   const [cameraVisible, setCameraVisible] = useState(false);
@@ -62,17 +64,32 @@ export default function RenterScreen() {
   const [originLocation, setOriginLocation] = useState<Coordinates | null>(null);
   const [toLocation, setToLocation] = useState<Coordinates | null>(null);
   const [resolvingDestination, setResolvingDestination] = useState(false);
-
   const [requestingTrip, setRequestingTrip] = useState(false);
   const [completingTrip, setCompletingTrip] = useState(false);
   const [abortingTrip, setAbortingTrip] = useState(false);
-
   const [routeDistance, setRouteDistance] = useState<number | null>(null);
   const [routeFare, setRouteFare] = useState<number | null>(null);
   const [calculatingRoute, setCalculatingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
 
   useEffect(() => {
+    const subscription = AppState.addEventListener(
+      'change',
+      (nextAppState) => {
+        setAppIsActive(nextAppState === 'active');
+      }
+    );
+
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!appIsActive || currentTripID !== null) {
+      setCalculatingRoute(false);
+      return;
+    }
+
     if (routeConnectionFailedThisSession) {
       setCalculatingRoute(false);
       setRouteError(ROUTE_CONNECTION_TIMEOUT_MESSAGE);
@@ -198,7 +215,7 @@ export default function RenterScreen() {
       cancelled = true;
       activeController?.abort();
     };
-  }, [originLocation, toLocation]);
+  }, [originLocation, toLocation, currentTripID, appIsActive]);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,6 +345,11 @@ export default function RenterScreen() {
 
   useEffect(() => {
     if (currentTrip) {
+      if (restoredTripIDRef.current === currentTrip.tripID) {
+        return;
+      }
+      restoredTripIDRef.current = currentTrip.tripID;
+
       // Restore the active trip.
       setTo(currentTrip.to);
       setToLocation(
@@ -352,6 +374,8 @@ export default function RenterScreen() {
 
       return;
     }
+
+    restoredTripIDRef.current = null;
 
     // No active trip: clear rental-specific fields.
     setTo('');
@@ -654,6 +678,7 @@ export default function RenterScreen() {
       ]);
 
       setCurrentTripID(newTrip.tripID);
+      setRouteDistance(Number(newTrip.distance));
       setRouteFare(Number(newTrip.fare));
 
       if (currentTripStorageKey) {
