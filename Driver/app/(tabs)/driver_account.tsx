@@ -18,6 +18,7 @@ import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
+import { formatPhoneNumber } from '../../../Common/src/utils/phone';
 import { styles as accountStyles } from '../../components/driver_account';
 import { useAuth } from '../../data/auth';
 import { useDriverLocation } from '../../data/driverLocationProvider';
@@ -200,7 +201,7 @@ export default function DriverAccountScreen() {
     if (driver) {
       setFirstName(driver.firstName);
       setLastName(driver.lastName);
-      setPhone(driver.phone);
+      setPhone(formatPhoneNumber(driver.phone));
       setEmail(driver.email);
       setMake(driver.make);
       setModel(driver.model);
@@ -898,7 +899,7 @@ export default function DriverAccountScreen() {
                 placeholder="Enter phone number"
                 placeholderTextColor="#888"
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(value) => setPhone(formatPhoneNumber(value))}
                 keyboardType="phone-pad"
               />
             </>

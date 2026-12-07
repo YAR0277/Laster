@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
+import { formatPhoneNumber } from '../../../Common/src/utils/phone';
 import { styles as accountStyles } from '../../components/customer_account';
 import CustomerAccountButton from '../../components/CustomerAccountButton';
 import { useAuth } from '../../data/auth';
@@ -74,7 +75,7 @@ export default function CustomerAccountScreen() {
       const trip = JSON.parse(pendingTrip);
 
       setFirstName(trip.firstName);
-      setPhone(trip.phone);
+      setPhone(formatPhoneNumber(trip.phone));
       setPayment(trip.payment);
     };
 
@@ -95,7 +96,7 @@ export default function CustomerAccountScreen() {
     if (customer) {
       setFirstName(customer.firstName);
       setLastName(customer.lastName);
-      setPhone(customer.phone);
+      setPhone(formatPhoneNumber(customer.phone));
       setEmail(customer.email);
       setPayment(customer.payment);
       
@@ -515,7 +516,7 @@ export default function CustomerAccountScreen() {
                 placeholder="Enter phone number"
                 placeholderTextColor="#888"
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(value) => setPhone(formatPhoneNumber(value))}
                 keyboardType="phone-pad"
               />
             </>
