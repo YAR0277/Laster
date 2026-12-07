@@ -55,6 +55,9 @@ export default function DriverAccountScreen() {
   const [certificationAccepted, setCertificationAccepted] = useState(false);
   const hasAccount = supabaseAuthUser !== null && driver !== null;
   const [payoutLoading, setPayoutLoading] = useState(false);
+  const [accountAction, setAccountAction] = useState<
+    'login' | 'update' | 'logout' | 'checking-delete' | 'delete' | null
+  >(null);  
   const [payoutStatus, setPayoutStatus] = useState<
     'checking' | 'required' | 'ready' | 'restricted' | 'error'
   >('checking');
@@ -232,6 +235,10 @@ export default function DriverAccountScreen() {
   }, [driver]);
 
   const login = async () => {
+    if (accountAction !== null) {
+      return;
+    }
+
     if (!email || !password) {
       Alert.alert(
         'Missing Information',
@@ -240,20 +247,29 @@ export default function DriverAccountScreen() {
       return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    setAccountAction('login');
 
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        Alert.alert('Login Error', error.message);
+        return;
+      }
+
+      setPassword('');
+    } catch (error) {
+      console.error('Login failed:', error);
       Alert.alert(
         'Login Error',
-        error.message
+        'An unexpected error occurred while logging in.'
       );
-      return;
+    } finally {
+      setAccountAction(null);
     }
-
-    setPassword('');
   };
 
   const uploadTruckPhoto = async (): Promise<string> => {
@@ -445,187 +461,239 @@ export default function DriverAccountScreen() {
   };
 
   const updateAccount = async () => {
-    if (!driver) {
+    if (!driver || accountAction !== null) {
       return;
     }
 
-    let truckPhotoUrl = '';
+    setAccountAction('update');
 
     try {
-      truckPhotoUrl = await uploadTruckPhoto();
+      let truckPhotoUrl = '';
 
-    } catch (error) {
-      Alert.alert(
-        'Photo Upload Error',
-        error instanceof Error
-          ? error.message
-          : 'A photo could not be uploaded.'
-      );
-      return;
-    }
+      try {
+        truckPhotoUrl = await uploadTruckPhoto();
+      } catch (error) {
+        Alert.alert(
+          'Photo Upload Error',
+          error instanceof Error
+            ? error.message
+            : 'A photo could not be uploaded.'
+        );
+        return;
+      }
 
-    const { error } = await supabase
-      .from('drivers')
-      .update({
-        first_name: firstName,
-        last_name: lastName,
+      const { error } = await supabase
+        .from('drivers')
+        .update({
+          first_name: firstName,
+          last_name: lastName,
+          phone,
+          email,
+          make,
+          model,
+          vin_number: vinNumber,
+          year,
+          truck_photo: truckPhotoUrl,
+          license_expiration_date: licenseExpirationDate,
+          license_number: licenseNumber,
+          license_state: licenseState,
+          date_of_birth: dateOfBirth,
+          insurance_policy: insurancePolicy,
+          insurance_company: insuranceCompany,
+          insurance_expiration_date: insuranceExpirationDate,
+        })
+        .eq('driver_id', driver.driverID);
+
+      if (error) {
+        Alert.alert(
+          'Account Error',
+          `The account could not be updated.\n\n${error.message}`
+        );
+        return;
+      }
+
+      if (
+        driver.truckPhoto &&
+        driver.truckPhoto !== truckPhotoUrl
+      ) {
+        try {
+          await deleteTruckPhoto(driver.truckPhoto);
+        } catch (error) {
+          console.error(
+            'Old truck photo could not be deleted:',
+            error
+          );
+        }
+      }
+
+      setDriver({
+        ...driver,
+        firstName,
+        lastName,
         phone,
         email,
         make,
         model,
-        vin_number: vinNumber,
+        vinNumber,
         year,
-        truck_photo: truckPhotoUrl,
-        license_expiration_date: licenseExpirationDate,
-        license_number: licenseNumber,
-        license_state: licenseState,
-        date_of_birth: dateOfBirth,
-        insurance_policy: insurancePolicy,
-        insurance_company: insuranceCompany,
-        insurance_expiration_date: insuranceExpirationDate,
-      })
-      .eq('driver_id', driver.driverID);
+        truckPhoto: truckPhotoUrl,
+        licenseExpirationDate,
+        licenseNumber,
+        licenseState,
+        dateOfBirth,
+        insurancePolicy,
+        insuranceCompany,
+        insuranceExpirationDate,
+      });
 
-    if (error) {
+      Alert.alert(
+        'Account Updated',
+        'Your account has been updated.'
+      );
+    } catch (error) {
+      console.error('Update account failed:', error);
       Alert.alert(
         'Account Error',
-        `The account could not be updated.\n\n${error.message}`
+        'An unexpected error occurred while updating your account.'
       );
-      return;
+    } finally {
+      setAccountAction(null);
     }
-
-    // Delete old truck photo
-    if (
-      driver.truckPhoto &&
-      driver.truckPhoto !== truckPhotoUrl
-    ) {
-      try {
-        await deleteTruckPhoto(driver.truckPhoto);
-      } catch (error) {
-        console.error(
-          'Old truck photo could not be deleted:',
-          error
-        );
-      }
-    }
-
-    setDriver({
-      ...driver,
-      firstName,
-      lastName,
-      phone,
-      email,
-      make,
-      model,
-      vinNumber,
-      year,
-      truckPhoto: truckPhotoUrl,
-      licenseExpirationDate,
-      licenseNumber,
-      licenseState,
-      dateOfBirth,
-      insurancePolicy,
-      insuranceCompany,
-      insuranceExpirationDate,
-    });
-
-    Alert.alert(
-      'Account Updated',
-      'Your driver account has been updated.'
-    );
   };
 
   const deleteAccount = async () => {
-    if (!driver) {
+    if (!driver || accountAction !== null) {
       return;
     }
 
-    const { data: acceptedTrip, error: acceptedTripError } =
-      await supabase
-        .from('trips')
-        .select('trip_id')
-        .eq('driver_id', driver.driverID)
-        .eq('status', 'Accepted')
-        .limit(1)
-        .maybeSingle();
+    setAccountAction('checking-delete');
 
-    if (acceptedTripError) {
+    try {
+      const { data: acceptedTrip, error: acceptedTripError } =
+        await supabase
+          .from('trips')
+          .select('trip_id')
+          .eq('driver_id', driver.driverID)
+          .eq('status', 'Accepted')
+          .limit(1)
+          .maybeSingle();
+
+      if (acceptedTripError) {
+        Alert.alert(
+          'Account Error',
+          `The driver's current trip could not be checked.\n\n${acceptedTripError.message}`
+        );
+        return;
+      }
+
+      if (acceptedTrip) {
+        Alert.alert(
+          'Cannot Delete Account',
+          'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.'
+        );
+        return;
+      }
+
+      Alert.alert(
+        'Delete Account',
+        'This will permanently delete your Laster driver account and associated data. This action cannot be undone.',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Delete Account',
+            style: 'destructive',
+            onPress: async () => {
+              setAccountAction('delete');
+
+              try {
+                const { data, error } =
+                  await supabase.functions.invoke(
+                    'delete-driver-account'
+                  );
+
+                if (error) {
+                  Alert.alert(
+                    'Delete Account Error',
+                    error.message
+                  );
+                  return;
+                }
+
+                if (!data?.success) {
+                  Alert.alert(
+                    'Delete Account Error',
+                    data?.error ??
+                      'The driver account could not be deleted.'
+                  );
+                  return;
+                }
+
+                setDriver(null);
+
+                Alert.alert(
+                  'Account Deleted',
+                  'Your account has been permanently deleted.',
+                  [
+                    {
+                      text: 'OK',
+                      onPress: () => {
+                        router.replace('/(tabs)/driver');
+                      },
+                    },
+                  ]
+                );
+              } catch (error) {
+                console.error('Delete account failed:', error);
+                Alert.alert(
+                  'Delete Account Error',
+                  'An unexpected error occurred while deleting your account.'
+                );
+              } finally {
+                setAccountAction(null);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      console.error('Delete account check failed:', error);
       Alert.alert(
         'Account Error',
-        `The driver's current trip could not be checked.\n\n${acceptedTripError.message}`
+        'An unexpected error occurred while checking your account.'
       );
-      return;
+    } finally {
+      setAccountAction(null);
     }
-
-    if (acceptedTrip) {
-      Alert.alert(
-        'Cannot Delete Account',
-        'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.'
-      );
-      return;
-    }
-
-    Alert.alert(
-      'Delete Account',
-      'This will permanently delete your Laster driver account and associated data. This action cannot be undone.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete Account',
-          style: 'destructive',
-          onPress: async () => {
-            const { data, error } = await supabase.functions.invoke(
-              'delete-driver-account'
-            );
-
-            if (error) {
-              Alert.alert(
-                'Delete Account Error',
-                error.message
-              );
-              return;
-            }
-
-            if (!data?.success) {
-              Alert.alert(
-                'Delete Account Error',
-                data?.error ?? 'The driver account could not be deleted.'
-              );
-              return;
-            }
-
-            setDriver(null);
-
-            Alert.alert(
-              'Account Deleted',
-              'Your Laster driver account has been permanently deleted.',
-              [
-                {
-                  text: 'OK',
-                  onPress: () => {
-                    router.replace('/(tabs)/driver');
-                  },
-                },
-              ],
-            );
-          },
-        },
-      ],
-    );
   };
 
   const logout = async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      Alert.alert('Logout Error', error.message);
+    if (accountAction !== null) {
       return;
     }
 
-    setDriver(null);
+    setAccountAction('logout');
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        Alert.alert('Logout Error', error.message);
+        return;
+      }
+
+      setDriver(null);
+    } catch (error) {
+      console.error('Logout failed:', error);
+      Alert.alert(
+        'Logout Error',
+        'An unexpected error occurred while logging out.'
+      );
+    } finally {
+      setAccountAction(null);
+    }
   };
 
   const setUpPayouts = async () => {
@@ -1111,10 +1179,18 @@ export default function DriverAccountScreen() {
       {hasAccount && (
         <View style={accountStylesCommon.actions}>
           <Pressable
-            style={accountStyles.primaryButton}
+            style={[
+              accountStyles.primaryButton,
+              accountAction !== null && { opacity: 0.6 },
+            ]}
+            disabled={accountAction !== null}
             onPress={updateAccount}
           >
-            <Text style={accountStylesCommon.buttonText}>Update Account</Text>
+            <Text style={accountStylesCommon.buttonText}>
+              {accountAction === 'update'
+                ? 'Updating Account...'
+                : 'Update Account'}
+            </Text>
           </Pressable>
         </View>
       )}
@@ -1300,31 +1376,51 @@ export default function DriverAccountScreen() {
         {!hasAccount ? (
           <>
             <Pressable
-              style={accountStyles.primaryButton}
+              style={[
+                accountStyles.primaryButton,
+                accountAction !== null && { opacity: 0.6 },
+              ]}
+              disabled={accountAction !== null}
               onPress={accountMode === 'login' ? login : openAccount}
             >
               <Text style={accountStylesCommon.buttonText}>
-                {accountMode === 'login' ? 'Login' : 'Open'}
+                {accountAction === 'login'
+                  ? 'Logging In...'
+                  : accountMode === 'login'
+                    ? 'Login'
+                    : 'Open'}
               </Text>
             </Pressable>
           </>
         ) : (
           <>
             <Pressable
-              style={accountStyles.primaryButton}
+              style={[
+                accountStyles.primaryButton,
+                accountAction !== null && { opacity: 0.6 },
+              ]}
+              disabled={accountAction !== null}
               onPress={logout}
             >
               <Text style={accountStylesCommon.buttonText}>
-                Logout
+                {accountAction === 'logout' ? 'Logging Out...' : 'Logout'}
               </Text>
             </Pressable>
 
             <Pressable
-              style={accountStylesCommon.deleteButton}
+              style={[
+                accountStylesCommon.deleteButton,
+                accountAction !== null && { opacity: 0.6 },
+              ]}
+              disabled={accountAction !== null}
               onPress={deleteAccount}
             >
               <Text style={accountStylesCommon.buttonText}>
-                Delete Account
+                {accountAction === 'checking-delete'
+                  ? 'Checking Account...'
+                  : accountAction === 'delete'
+                    ? 'Deleting Account...'
+                    : 'Delete Account'}
               </Text>
             </Pressable>
           </>
