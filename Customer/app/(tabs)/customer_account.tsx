@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { formatDisplayTripID } from '@laster/common';
+import { formatDisplayTripID, useAccountAction } from '@laster/common';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStripe } from '@stripe/stripe-react-native';
 import {
@@ -30,6 +30,7 @@ export default function CustomerAccountScreen() {
   const { customer, setCustomer } = useCustomer();
   const { trips, refreshTrips } = useTrip();
   const { user: supabaseAuthUser } = useAuth();
+  const { accountAction,setAccountAction,} = useAccountAction();
   const router = useRouter();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
   const [paymentLoading, setPaymentLoading] = useState(false);
@@ -184,7 +185,7 @@ export default function CustomerAccountScreen() {
       if (signInError) {
         Alert.alert(
           'Account Opened',
-          'You have opened a Laster customer account, but you will need to log in.'
+          'You have opened an account, but you will need to log in.'
         );
         return;
       }
@@ -212,7 +213,7 @@ export default function CustomerAccountScreen() {
 
     Alert.alert(
       'Account Opened',
-      'You have opened a Laster customer account, and you are now logged in.'
+      'You have opened an account, and you are now logged in.'
     );
   };
 
@@ -315,63 +316,178 @@ export default function CustomerAccountScreen() {
   };
 
   const logout = async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      Alert.alert('Logout Error', error.message);
+    if (accountAction !== null) {
       return;
     }
 
-    setCustomer(null);
+    setAccountAction('logout');
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        Alert.alert('Logout Error', error.message);
+        return;
+      }
+
+      setCustomer(null);
+    } catch (error) {
+      Alert.alert(
+        'Logout Error',
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred while logging out.'
+      );
+    } finally {
+      setAccountAction(null);
+    }
   };
 
-  const updateAccount = () => {
-    if (!phone) {
+  const updateAccount = async () => {
+    if (!customer || accountAction !== null) {
+      return;
+    }
+
+    if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
       Alert.alert(
         'Missing Information',
-        'Please enter your phone number.'
+        'Please enter your first name, last name, and phone number.'
       );
       return;
     }
 
-    if (!customer) {
+    setAccountAction('update');
+
+    try {
+      const updatedFirstName = firstName.trim();
+      const updatedLastName = lastName.trim();
+      const updatedPhone = phone.trim();
+
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          first_name: updatedFirstName,
+          last_name: updatedLastName,
+          phone: updatedPhone,
+        })
+        .eq('customer_id', customer.customerID);
+
+      if (error) {
+        throw error;
+      }
+
+      setCustomer({
+        ...customer,
+        firstName: updatedFirstName,
+        lastName: updatedLastName,
+        phone: updatedPhone,
+      });
+
+      Alert.alert(
+        'Account Updated',
+        'Your account has been updated.'
+      );
+    } catch (error) {
+      Alert.alert(
+        'Update Error',
+        error instanceof Error
+          ? error.message
+          : 'Your account information could not be updated.'
+      );
+    } finally {
+      setAccountAction(null);
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (!customer || accountAction !== null) {
       return;
     }
 
-    setCustomer({
-      ...customer,
-      firstName,
-      phone,
-      email,
-      payment,
-    });
+    setAccountAction('checking-delete');
 
-    Alert.alert(
-      'Account Updated',
-      'Your Laster account information has been updated.'
-    );
-  };
+    try {
+      // Check for an accepted trip before asking for confirmation.
+      const { data: acceptedTrip, error: tripError } = await supabase
+        .from('trips')
+        .select('trip_id')
+        .eq('customer_id', customer.customerID)
+        .eq('status', 'Accepted')
+        .limit(1)
+        .maybeSingle();
 
-  const deleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This will permanently delete your Laster account and associated data. This action cannot be undone.',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Delete Account',
-          style: 'destructive',
-          onPress: () => {
-            setCustomer(null);
+      if (tripError) {
+        throw tripError;
+      }
+
+      if (acceptedTrip) {
+        Alert.alert(
+          'Cannot Delete Account',
+          'You cannot delete your account while you have an accepted trip. Please complete or abort your current trip first.'
+        );
+        return;
+      }
+
+      Alert.alert(
+        'Delete Account',
+        'This will close your account. Trip information will be retained. This action cannot be undone.',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
           },
-        },
-      ],
-    );
-  };
+          {
+            text: 'Delete Account',
+            style: 'destructive',
+            onPress: async () => {
+              setAccountAction('delete');
 
+              try {
+                const { data, error } = await supabase.functions.invoke(
+                  'delete-customer-account'
+                );
+
+                if (error) {
+                  throw error;
+                }
+
+                if (!data?.success) {
+                  throw new Error(
+                    data?.error ?? 'The customer account could not be deleted.'
+                  );
+                }
+
+                setCustomer(null);
+
+                Alert.alert(
+                  'Account Deleted',
+                  'Your account has been deleted.'
+                );
+              } catch (error) {
+                Alert.alert(
+                  'Delete Error',
+                  error instanceof Error
+                    ? error.message
+                    : 'Your account could not be deleted.'
+                );
+              } finally {
+                setAccountAction(null);
+              }
+            },
+          },
+        ]
+      );
+    } catch (error) {
+      Alert.alert(
+        'Delete Error',
+        error instanceof Error
+          ? error.message
+          : 'Your account could not be checked for deletion.'
+      );
+    } finally {
+      setAccountAction(null);
+    }
+  };
   return (
     <ScrollView
       style={commonStyles.container}
@@ -528,11 +644,17 @@ export default function CustomerAccountScreen() {
       {hasAccount && (
         <View style={accountStylesCommon.actions}>
           <Pressable
-            style={accountStyles.primaryButton}
+            style={[
+              accountStyles.primaryButton,
+              accountAction !== null && { opacity: 0.6 },
+            ]}
             onPress={updateAccount}
+            disabled={accountAction !== null}
           >
             <Text style={accountStylesCommon.buttonText}>
-              Update Account
+              {accountAction === 'update'
+                ? 'Updating Account...'
+                : 'Update Account'}
             </Text>
           </Pressable>
         </View>
@@ -740,20 +862,32 @@ export default function CustomerAccountScreen() {
         ) : (
         <>
             <Pressable
-              style={accountStyles.primaryButton}
+              style={[
+                accountStyles.primaryButton,
+                accountAction !== null && { opacity: 0.6 },
+              ]}
               onPress={logout}
+              disabled={accountAction !== null}
             >
               <Text style={accountStylesCommon.buttonText}>
-                Logout
+                {accountAction === 'logout' ? 'Logging Out...' : 'Logout'}
               </Text>
             </Pressable>
                       
             <Pressable
-              style={accountStylesCommon.deleteButton}
+              style={[
+                accountStylesCommon.deleteButton,
+                accountAction !== null && { opacity: 0.6 },
+              ]}
               onPress={deleteAccount}
+              disabled={accountAction !== null}
             >
               <Text style={accountStylesCommon.buttonText}>
-                Delete Account
+                {accountAction === 'checking-delete'
+                  ? 'Checking...'
+                  : accountAction === 'delete'
+                    ? 'Deleting Account...'
+                    : 'Delete Account'}
               </Text>
             </Pressable>
           </>

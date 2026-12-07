@@ -12,6 +12,7 @@ import {
   View
 } from 'react-native';
 
+import { useAccountAction } from '@laster/common';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import 'react-native-get-random-values';
@@ -57,10 +58,8 @@ export default function DriverAccountScreen() {
   const [accountMode, setAccountMode] = useState<'login' | 'open'>('login');
   const [certificationAccepted, setCertificationAccepted] = useState(false);
   const hasAccount = supabaseAuthUser !== null && driver !== null;
+  const {accountAction,setAccountAction,} = useAccountAction();
   const [payoutLoading, setPayoutLoading] = useState(false);
-  const [accountAction, setAccountAction] = useState<
-    'login' | 'update' | 'logout' | 'checking-delete' | 'delete' | null
-  >(null);  
   const [payoutStatus, setPayoutStatus] = useState<
     'checking' | 'required' | 'ready' | 'restricted' | 'error'
   >('checking');
