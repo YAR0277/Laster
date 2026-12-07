@@ -20,6 +20,7 @@ import { styles as accountStylesCommon } from '../../../Common/src/components/ac
 import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as accountStyles } from '../../components/driver_account';
 import { useAuth } from '../../data/auth';
+import { useDriverLocation } from '../../data/driverLocationProvider';
 import { useDriver } from '../../data/driverProvider';
 import { useTrip } from '../../data/trip';
 import { supabase } from '../../lib/supabase';
@@ -28,6 +29,7 @@ export default function DriverAccountScreen() {
   const router = useRouter();
   const { payout } = useLocalSearchParams<{ payout?: string }>();
   const { driver, setDriver } = useDriver();
+  const { stopLocationTracking } = useDriverLocation();  
   const { trips, refreshTrips } = useTrip();
   const { user: supabaseAuthUser } = useAuth();
   const [password, setPassword] = useState('');
@@ -344,7 +346,7 @@ export default function DriverAccountScreen() {
     if (!certificationAccepted) {
       Alert.alert(
         'Certification Required',
-        'Please confirm that the information you provided is true and accurate before opening your account.'
+        'Please confirm that the information you provided is correct before opening your account.'
       );
       return;
     }
@@ -605,10 +607,14 @@ export default function DriverAccountScreen() {
           {
             text: 'Delete Account',
             style: 'destructive',
+
             onPress: async () => {
               setAccountAction('delete');
 
               try {
+                // Stop GPS tracking and wait for all location writes to finish.
+                await stopLocationTracking();
+
                 const { data, error } =
                   await supabase.functions.invoke(
                     'delete-driver-account'
@@ -647,9 +653,12 @@ export default function DriverAccountScreen() {
                 );
               } catch (error) {
                 console.error('Delete account failed:', error);
+
                 Alert.alert(
                   'Delete Account Error',
-                  'An unexpected error occurred while deleting your account.'
+                  error instanceof Error
+                    ? error.message
+                    : 'The account could not be deleted. Please try again.'
                 );
               } finally {
                 setAccountAction(null);
@@ -1155,7 +1164,7 @@ export default function DriverAccountScreen() {
                 : 'checkbox-blank-outline'
             }
             size={24}
-            color={certificationAccepted ? '#8B5CF6' : '#B8BCC4'}
+            color={certificationAccepted ? '#F59E0B' : '#B8BCC4'}
           />
 
           <Text
@@ -1166,11 +1175,10 @@ export default function DriverAccountScreen() {
               flex: 1,
             }}
           >
-            I certify that all information I have provided to Laster is
-            true, accurate, and complete to the best of my knowledge. I
-            understand that providing false or misleading information
-            may have legal consequences and may result in the termination
-            of my Laster account.
+            I certify that the information I have provided is
+            correct. I understand that providing false or 
+            misleading information may have legal consequences and result 
+            in the termination of my account.
           </Text>
         </Pressable>
       )}

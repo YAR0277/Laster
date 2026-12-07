@@ -21,6 +21,7 @@ type DriverLocationContextType = {
   currentLocation: DriverLocation | null;
   locationPermissionGranted: boolean | null;
   locationError: string | null;
+  stopLocationTracking: () => Promise<void>;
 };
 
 const DriverLocationContext =
@@ -41,10 +42,11 @@ export function DriverLocationProvider({
 
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  // Reuse an in-progress permission request if the effect is restarted.
   const permissionRequests = useRef(
     new Map<string, Promise<boolean>>()
   );
+
+  const stopTrackingRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     if (driverLoading) {
@@ -60,7 +62,25 @@ export function DriverLocationProvider({
     }
 
     let cancelled = false;
-    let subscription: Location.LocationSubscription | null = null;
+    const subscriptionHolder: {
+      current: Location.LocationSubscription | null;
+    } = {
+      current: null,
+    };
+
+    const removeSubscription = () => {
+      const current = subscriptionHolder.current;
+
+      if (current) {
+        subscriptionHolder.current = null;
+        current.remove();
+      }
+    };
+    let stopPromise: Promise<void> | null = null;
+    let startPromise: Promise<void> = Promise.resolve();
+
+    const pendingUpdates = new Set<Promise<void>>();
+    const updateErrors: Error[] = [];
 
     setCurrentLocation(null);
     setLocationPermissionGranted(null);
@@ -94,6 +114,38 @@ export function DriverLocationProvider({
       return request;
     };
 
+    const stopSession = (): Promise<void> => {
+      if (stopPromise) {
+        return stopPromise;
+      }
+
+      // Prevent any new GPS callback from starting a location update.
+      cancelled = true;
+
+      removeSubscription();
+
+      stopPromise = (async () => {
+        // Wait for watcher startup to finish. If it finishes after
+        // cancellation, startLocationTracking removes its subscription.
+        await startPromise;
+
+        removeSubscription();
+
+        // Wait for every location write that was already started.
+        await Promise.all([...pendingUpdates]);
+
+        if (updateErrors.length > 0) {
+          throw new Error(
+            `A location update failed. Account deletion was stopped to protect your driver record. ${updateErrors[0].message}`
+          );
+        }
+      })();
+
+      return stopPromise;
+    };
+
+    stopTrackingRef.current = stopSession;
+
     const startLocationTracking = async () => {
       try {
         const permissionGranted = await getLocationPermission();
@@ -109,7 +161,7 @@ export function DriverLocationProvider({
           return;
         }
 
-        subscription = await Location.watchPositionAsync(
+        subscriptionHolder.current = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
             timeInterval: 10000,
@@ -126,32 +178,49 @@ export function DriverLocationProvider({
             setCurrentLocation(location);
 
             // Maintain one current-location row per driver.
-            void supabase
-              .from('driver_locations')
-              .upsert(
-                {
-                  driver_id: driver.driverID,
-                  latitude: location.latitude,
-                  longitude: location.longitude,
-                },
-                {
-                  onConflict: 'driver_id',
-                }
-              )
-              .then(({ error }) => {
-                if (error) {
-                  console.error(
-                    'Driver location update failed:',
-                    error.message
+            const update = (async () => {
+              try {
+                const { error } = await supabase
+                  .from('driver_locations')
+                  .upsert(
+                    {
+                      driver_id: driver.driverID,
+                      latitude: location.latitude,
+                      longitude: location.longitude,
+                    },
+                    {
+                      onConflict: 'driver_id',
+                    }
                   );
+
+                if (error) {
+                  throw new Error(error.message);
                 }
-              });
+              } catch (error) {
+                const updateError =
+                  error instanceof Error
+                    ? error
+                    : new Error('Unknown location update error.');
+
+                updateErrors.push(updateError);
+
+                console.error(
+                  'Driver location update failed:',
+                  updateError.message
+                );
+              }
+            })();
+
+            pendingUpdates.add(update);
+
+            void update.finally(() => {
+              pendingUpdates.delete(update);
+            });
           }
         );
 
         if (cancelled) {
-          subscription.remove();
-          subscription = null;
+          removeSubscription();
         }
       } catch (error) {
         console.error('Driver location tracking failed:', error);
@@ -166,13 +235,20 @@ export function DriverLocationProvider({
       }
     };
 
-    void startLocationTracking();
+    startPromise = startLocationTracking();
 
     return () => {
-      cancelled = true;
-      subscription?.remove();
+      void stopSession();
+
+      if (stopTrackingRef.current === stopSession) {
+        stopTrackingRef.current = null;
+      }
     };
   }, [driver?.driverID, driverLoading]);
+
+  const stopLocationTracking = async () => {
+    await stopTrackingRef.current?.();
+  };
 
   return (
     <DriverLocationContext.Provider
@@ -180,6 +256,7 @@ export function DriverLocationProvider({
         currentLocation,
         locationPermissionGranted,
         locationError,
+        stopLocationTracking,
       }}
     >
       {children}
