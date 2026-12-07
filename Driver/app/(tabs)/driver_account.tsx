@@ -330,7 +330,7 @@ export default function DriverAccountScreen() {
     if (!firstName || !lastName || !phone || !email || !password) {
       Alert.alert(
         'Missing Information',
-        'Please enter your first name, last name, phone number, email, and password.'
+        'Please enter your first and last name, phone number, email, and password.'
       );
       return;
     }
@@ -419,6 +419,9 @@ export default function DriverAccountScreen() {
         rating: null,
         number_of_ratings: 0,
         number_of_trips: 0,
+        license_status: false,
+        insurance_status: false,
+        payout_status: false,
       });
 
     if (driverError) {

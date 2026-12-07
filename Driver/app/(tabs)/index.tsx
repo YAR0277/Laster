@@ -281,9 +281,13 @@ export default function HomeScreen() {
           </View>
           <View style={indexStyles.statContent}>
             <Text style={indexStyles.statLabel}>ACCOUNT STATUS</Text>
-            <Text style={indexStyles.statValue}>
-              {driver ? 'Active' : '—'}
-            </Text>
+              <Text style={indexStyles.statValue}>
+                {driver
+                  ? driver.accountStatus === true
+                    ? 'Active'
+                    : 'Pending'
+                  : '—'}
+              </Text>
           </View>
         </View>
 
