@@ -1,5 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { formatDisplayTripID, formatTripAddress } from '@laster/common';
+import {
+  formatDisplayTripID,
+  formatTripAddress,
+  getAppMessage,
+  MESSAGE_CODES,
+} from '@laster/common';
 import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -328,10 +333,8 @@ export default function DriverScreen() {
     }
 
     if (!driver.accountStatus) {
-      Alert.alert(
-        'Account Not Approved',
-        'Your account must be fully approved before you can accept trips. Please check your license, insurance, and payout verification status.'
-      );
+      const message = getAppMessage(MESSAGE_CODES.TRIP_ACCOUNT_NOT_APPROVED);
+      Alert.alert(message.title, message.message);
       return;
     }
 
