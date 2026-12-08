@@ -355,8 +355,7 @@ export default function DriverScreen() {
       let driverLatitude: number;
       let driverLongitude: number;
 
-      // Reuse the provider's GPS reading if it is no more than
-      // 30 seconds old.
+      // Reuse the provider's latest valid GPS reading.
       const locationAge = currentLocation
         ? Date.now() - currentLocation.timestamp
         : Infinity;
@@ -371,7 +370,7 @@ export default function DriverScreen() {
         driverLongitude = currentLocation.longitude;
 
       } else {
-        // The cached reading is missing or too old; get a fresh fix.
+        // The cached reading is missing or invalid; get a fresh fix.
         try {
           const position = await Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
@@ -445,8 +444,10 @@ export default function DriverScreen() {
         // OSRM returns meters; convert to miles.
         arrivalDistance = route.distance / METERS_PER_MILE;
       } catch (error) {
-        const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_DISTANCE_ERROR,
-          error instanceof Error? error.message: undefined);
+        const appMessage = getAppMessage(
+          MESSAGE_CODES.TRIP_ARRIVAL_DISTANCE_ERROR,
+          error instanceof Error ? error.message: undefined
+        );
         Alert.alert(appMessage.title, appMessage.message);
         return;
       }
@@ -488,8 +489,11 @@ export default function DriverScreen() {
         console.log('Trip acceptance failed:', message);
         const messageCode = getMessageCode(message);
         const appMessage = getAppMessage(messageCode);
-        Alert.alert(appMessage.title,messageCode === MESSAGE_CODES.TRIP_ACCEPTANCE_FAILED ? 
-          message: appMessage.message);
+        Alert.alert(
+          appMessage.title,
+          messageCode === MESSAGE_CODES.TRIP_ACCEPTANCE_FAILED 
+          ? message
+          : appMessage.message);
         return;
       }
 
