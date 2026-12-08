@@ -7,8 +7,6 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const STRIPE_API_VERSION = '2026-09-30.endive';
-
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -32,9 +30,8 @@ Deno.serve(async (req) => {
     const url = Deno.env.get('SUPABASE_URL');
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
 
-    if (!url || !anonKey || !serviceKey || !stripeSecret) {
+    if (!url || !anonKey || !serviceKey) {
       console.error('accept-trip configuration is incomplete');
       return jsonResponse(
         { error: 'Trip acceptance service is not configured.' },
@@ -42,6 +39,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Authenticate the driver making this request.
     const authorization = req.headers.get('Authorization');
 
     if (!authorization?.startsWith('Bearer ')) {
@@ -70,6 +68,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Validate the acceptance request.
     const body = await req.json().catch(() => null);
     const tripID = body?.tripID;
     const driverLatitude = body?.driverLatitude;
@@ -104,90 +103,7 @@ Deno.serve(async (req) => {
       },
     });
 
-    const { data: driver, error: driverError } = await admin
-      .from('drivers')
-      .select('driver_id, stripe_account_id')
-      .eq('driver_id', user.id)
-      .maybeSingle();
-
-    if (driverError) {
-      console.error('Driver lookup failed:', driverError.message);
-      return jsonResponse(
-        { error: 'Unable to verify driver eligibility.' },
-        500,
-      );
-    }
-
-    if (!driver) {
-      return jsonResponse(
-        { error: 'A Laster driver account is required.' },
-        403,
-      );
-    }
-
-    if (!driver.stripe_account_id) {
-      return jsonResponse(
-        {
-          error: 'Connect your Stripe account before accepting trips.',
-          code: 'PAYOUT_SETUP_REQUIRED',
-        },
-        409,
-      );
-    }
-
-    // Verify payout readiness directly with Stripe.
-    const stripeResponse = await fetch(
-      `https://api.stripe.com/v2/core/accounts/${encodeURIComponent(
-        driver.stripe_account_id,
-      )}?include[0]=configuration.recipient&include[1]=requirements`,
-      {
-        headers: {
-          Authorization: `Bearer ${stripeSecret}`,
-          'Stripe-Version': STRIPE_API_VERSION,
-        },
-      },
-    );
-
-    const account = await stripeResponse.json();
-
-    if (!stripeResponse.ok) {
-      console.error('Stripe payout lookup failed:', {
-        status: stripeResponse.status,
-        code: account?.error?.code,
-      });
-
-      return jsonResponse(
-        { error: 'Unable to verify payout readiness. Please try again.' },
-        502,
-      );
-    }
-
-    const transferStatus =
-      account.configuration?.recipient?.capabilities
-        ?.stripe_balance?.stripe_transfers?.status;
-
-    if (transferStatus !== 'active') {
-      const requirements = account.requirements;
-
-      const onboardingRequired =
-        (requirements?.currently_due?.length ?? 0) > 0 ||
-        (requirements?.past_due?.length ?? 0) > 0 ||
-        (requirements?.eventually_due?.length ?? 0) > 0;
-
-      return jsonResponse(
-        {
-          error: onboardingRequired
-            ? 'Complete the required Stripe onboarding steps before accepting trips.'
-            : 'Your Stripe account is not currently ready for payouts.',
-          code: onboardingRequired
-            ? 'PAYOUT_SETUP_REQUIRED'
-            : 'PAYOUT_NOT_READY',
-        },
-        409,
-      );
-    }
-
-    // The database function performs the acceptance atomically.
+    // The database checks account status and accepts the trip atomically.
     const { data: accepted, error: acceptError } = await admin.rpc(
       'accept_trip_secure',
       {
@@ -231,6 +147,16 @@ Deno.serve(async (req) => {
       if (message.includes('DRIVER_NOT_FOUND')) {
         return jsonResponse(
           { error: 'A Laster driver account is required.' },
+          403,
+        );
+      }
+
+      if (message.includes('DRIVER_NOT_ACTIVE')) {
+        return jsonResponse(
+          {
+            error: 'Your driver account is not active. Please check your account status.',
+            code: 'DRIVER_NOT_ACTIVE',
+          },
           403,
         );
       }

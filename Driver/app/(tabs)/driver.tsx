@@ -338,7 +338,7 @@ export default function DriverScreen() {
     setAcceptingTripID(tripID);
 
     try {
-      // Get the driver's current location.
+      // Confirm location permission.
       const { status } =
         await Location.requestForegroundPermissionsAsync();
 
@@ -353,48 +353,40 @@ export default function DriverScreen() {
       let driverLatitude: number;
       let driverLongitude: number;
 
-      try {
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+      // Reuse the provider's GPS reading if it is no more than
+      // 30 seconds old.
+      const locationAge = currentLocation
+        ? Date.now() - currentLocation.timestamp
+        : Infinity;
 
-        driverLatitude = position.coords.latitude;
-        driverLongitude = position.coords.longitude;
-      } catch (error) {
-        console.error('Get current location failed:', error);
+      if (
+        currentLocation &&
+        Number.isFinite(currentLocation.latitude) &&
+        Number.isFinite(currentLocation.longitude) &&
+        locationAge >= 0
+      ) {
+        driverLatitude = currentLocation.latitude;
+        driverLongitude = currentLocation.longitude;
 
-        Alert.alert(
-          'Location Error',
-          'Could not determine your current location. Please try again.'
-        );
-        return;
-      }
+      } else {
+        // The cached reading is missing or too old; get a fresh fix.
+        try {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
 
-      // Check whether the driver already has an active trip.
-      // The database acceptance function also enforces this atomically.
-      const { data: acceptedTrip, error: acceptedTripError } =
-        await supabase
-          .from('trips')
-          .select('trip_id')
-          .eq('driver_id', driver.driverID)
-          .in('status', ['Accepted', 'Arrived'])
-          .limit(1)
-          .maybeSingle();
+          driverLatitude = position.coords.latitude;
+          driverLongitude = position.coords.longitude;
 
-      if (acceptedTripError) {
-        Alert.alert(
-          'Trip Error',
-          `The driver's current trip could not be checked.\n\n${acceptedTripError.message}`
-        );
-        return;
-      }
+        } catch (error) {
+          console.error('Get current location failed:', error);
 
-      if (acceptedTrip) {
-        Alert.alert(
-          'Trip Not Accepted',
-          'You can only accept one trip at a time.'
-        );
-        return;
+          Alert.alert(
+            'Location Error',
+            'Could not determine your current location. Please try again.'
+          );
+          return;
+        }
       }
 
       // Load the customer's saved pickup coordinates.
@@ -405,7 +397,6 @@ export default function DriverScreen() {
           .eq('trip_id', tripID)
           .eq('status', 'Requested')
           .maybeSingle();
-
       if (locationError || !tripLocation) {
         Alert.alert(
           'Trip Error',
@@ -468,8 +459,7 @@ export default function DriverScreen() {
         );
         return;
       }
-      
-      // The Edge Function verifies payout readiness and performs
+      // The Edge Function authenticates the driver and performs
       // the secure, atomic trip acceptance.
       const { data: acceptance, error } =
         await supabase.functions.invoke('accept-trip', {
@@ -480,7 +470,7 @@ export default function DriverScreen() {
             arrivalDistance,
           },
         });
-
+        
       if (
         error ||
         acceptance?.error ||

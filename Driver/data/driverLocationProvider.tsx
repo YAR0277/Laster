@@ -15,6 +15,7 @@ import { useDriver } from './driverProvider';
 export type DriverLocation = {
   latitude: number;
   longitude: number;
+  timestamp: number;
 };
 
 type DriverLocationContextType = {
@@ -173,6 +174,7 @@ export function DriverLocationProvider({
             const location = {
               latitude: position.coords.latitude,
               longitude: position.coords.longitude,
+              timestamp: position.timestamp,
             };
 
             setCurrentLocation(location);
