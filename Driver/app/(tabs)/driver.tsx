@@ -3,6 +3,7 @@ import {
   formatDisplayTripID,
   formatTripAddress,
   getAppMessage,
+  getMessageCode,
   MESSAGE_CODES,
 } from '@laster/common';
 import * as Location from 'expo-location';
@@ -346,10 +347,8 @@ export default function DriverScreen() {
         await Location.requestForegroundPermissionsAsync();
 
       if (status !== 'granted') {
-        Alert.alert(
-          'Location Required',
-          'Please allow location access to accept a trip.'
-        );
+        const message = getAppMessage(MESSAGE_CODES.TRIP_LOCATION_REQUIRED);
+        Alert.alert(message.title, message.message);
         return;
       }
 
@@ -383,11 +382,8 @@ export default function DriverScreen() {
 
         } catch (error) {
           console.error('Get current location failed:', error);
-
-          Alert.alert(
-            'Location Error',
-            'Could not determine your current location. Please try again.'
-          );
+          const message = getAppMessage(MESSAGE_CODES.TRIP_LOCATION_ERROR);
+          Alert.alert(message.title, message.message);
           return;
         }
       }
@@ -401,12 +397,9 @@ export default function DriverScreen() {
           .eq('status', 'Requested')
           .maybeSingle();
       if (locationError || !tripLocation) {
-        Alert.alert(
-          'Trip Error',
-          `Could not load the pickup coordinates.\n\n${
-            locationError?.message ?? 'Trip not found.'
-          }`
-        );
+        const message = getAppMessage(MESSAGE_CODES.TRIP_PICKUP_LOOKUP_FAILED,
+          locationError?.message ?? 'Trip not found.');
+        Alert.alert(message.title, message.message);
         return;
       }
 
@@ -414,10 +407,8 @@ export default function DriverScreen() {
         tripLocation.trip_from_lat == null ||
         tripLocation.trip_from_lon == null
       ) {
-        Alert.alert(
-          'Trip Error',
-          "The customer's pickup coordinates are missing."
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.TRIP_PICKUP_COORDINATES_MISSING);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
@@ -454,12 +445,9 @@ export default function DriverScreen() {
         // OSRM returns meters; convert to miles.
         arrivalDistance = route.distance / METERS_PER_MILE;
       } catch (error) {
-        Alert.alert(
-          'Arrival Distance Error',
-          error instanceof Error
-            ? error.message
-            : 'Unable to calculate arrival distance.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_DISTANCE_ERROR,
+          error instanceof Error? error.message: undefined);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
       // The Edge Function authenticates the driver and performs
@@ -498,7 +486,10 @@ export default function DriverScreen() {
         }
 
         console.log('Trip acceptance failed:', message);
-        Alert.alert('Trip Not Accepted', message);
+        const messageCode = getMessageCode(message);
+        const appMessage = getAppMessage(messageCode);
+        Alert.alert(appMessage.title,messageCode === MESSAGE_CODES.TRIP_ACCEPTANCE_FAILED ? 
+          message: appMessage.message);
         return;
       }
 
@@ -524,11 +515,8 @@ export default function DriverScreen() {
       );
     } catch (error) {
       console.error('Accept trip failed:', error);
-
-      Alert.alert(
-        'Trip Error',
-        'An unexpected error occurred while accepting the trip. Please try again.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ACCEPTANCE_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAcceptingTripID(null);
     }
