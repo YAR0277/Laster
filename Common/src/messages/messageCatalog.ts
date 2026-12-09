@@ -191,5 +191,96 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   'TRP-043': {
     title: 'Payout Setup Error',
     message: 'Payout setup could not be started. Please try again.',
-  },      
+  }, 
+  'TRP-044': {
+    title: 'Location Required',
+    message:
+      'Please allow Laster to access your location to request a pickup.',
+  },
+  'TRP-045': {
+    title: 'Internet Connection Timeout',
+    message:
+      'Secure a stable internet connection then restart the App and try again.',
+  },
+  'TRP-046': {
+    title: 'Destination Required',
+    message: 'Please enter a destination.',
+  },
+  'TRP-047': {
+    title: 'Destination Not Found',
+    message: 'Please check the address and try again.',
+  },
+  'TRP-048': {
+    title: 'Location Error',
+    message: 'Could not look up the destination. Please try again.',
+  },
+  'TRP-049': {
+    title: 'Camera Permission',
+    message: 'Laster needs camera access to photograph your cargo.',
+  },
+  'TRP-050': {
+    title: 'Camera Error',
+    message: 'Unable to access the camera.',
+  },
+  'TRP-051': {
+    title: 'Camera Error',
+    message: 'Unable to take the cargo photo.',
+  },
+  'TRP-052': {
+    title: 'Customer Account Required',
+    message:
+      'Please log in or open a Laster customer account before requesting a trip.',
+  },
+  'TRP-053': {
+    title: 'Missing Information',
+    message:
+      'Please enter a destination, Cargo, First Name, Phone, and Payment information.',
+  },
+  'TRP-054': {
+    title: 'Location Required',
+    message: 'Laster needs your current location to request a pickup.',
+  },
+  'TRP-055': {
+    title: 'Destination Not Located',
+    message: 'Please search for and select a valid destination first.',
+  },
+  'TRP-056': {
+    title: 'Route Not Ready',
+    message:
+      'Please select both locations and wait for the distance and fare to be calculated.',
+  },
+  'TRP-057': {
+    title: 'Photo Upload Error',
+    message: 'The cargo photo could not be uploaded.',
+  },
+  'TRP-058': {
+    title: 'Trip Error',
+    message: 'The trip could not be requested.',
+  },
+  'TRP-059': {
+    title: 'Trip Requested',
+    message: 'Your trip has been requested.',
+  },
+  'TRP-060': {
+    title: 'Trip Error',
+    message:
+      'An unexpected error occurred while requesting your trip. Please try again.',
+  },
+  'TRP-061': {
+    title: 'Trip Error',
+    message: 'The trip could not be completed.',
+  },
+  'TRP-062': {
+    title: 'Trip Error',
+    message: 'An unexpected error occurred. Please try again.',
+  },
+  'TRP-063': {
+    title: 'Trip Error',
+    message: 'The trip could not be aborted.',
+  },
+  'TRP-064': {
+    title: 'Trip Error',
+    message:
+      'An unexpected error occurred while aborting your trip. Please try again.',
+  },         
 };

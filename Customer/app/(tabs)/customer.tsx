@@ -1,5 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { formatTripAddress } from '@laster/common';
+import {
+  formatTripAddress,
+  getAppMessage,
+  MESSAGE_CODES,
+} from '@laster/common';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
@@ -33,7 +37,7 @@ import { supabase } from '../../lib/supabase';
 const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
 
 const ROUTE_CONNECTION_TIMEOUT_MESSAGE =
-  'Secure a stable internet connection then restart the App and try again.';
+  getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT).message;
 
 // Persists while the app's JavaScript runtime remains running.
 // A full app restart resets this flag.
@@ -234,10 +238,8 @@ export default function RenterScreen() {
         console.warn('Could not get current location:', error);
 
         if (!cancelled) {
-          Alert.alert(
-            'Location Required',
-            'Please allow Laster to access your location to request a pickup.'
-          );
+          const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED);
+          Alert.alert(appMessage.title, appMessage.message);
         }
       }
     };
@@ -412,15 +414,14 @@ export default function RenterScreen() {
     const address = to.trim();
 
     if (routeConnectionFailedThisSession) {
-      Alert.alert(
-        'Internet Connection Timeout',
-        ROUTE_CONNECTION_TIMEOUT_MESSAGE
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT);
+      Alert.alert(appMessage.title, appMessage.message);
       return null;
     }
 
     if (!address) {
-      Alert.alert('Destination Required', 'Please enter a destination.');
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_REQUIRED);
+      Alert.alert(appMessage.title, appMessage.message);
       return null;
     }
 
@@ -429,10 +430,8 @@ export default function RenterScreen() {
     try {
       const result = await osmMappingProvider.doGeocode(address);            
       if (!result) {
-        Alert.alert(
-          'Destination Not Found',
-          'Please check the address and try again.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_NOT_FOUND);
+        Alert.alert(appMessage.title, appMessage.message);
         return null;
       }
 
@@ -449,15 +448,11 @@ export default function RenterScreen() {
       ) {
         routeConnectionFailedThisSession = true;
 
-        Alert.alert(
-          'Internet Connection Timeout',
-          ROUTE_CONNECTION_TIMEOUT_MESSAGE
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT);
+        Alert.alert(appMessage.title, appMessage.message);
       } else {
-        Alert.alert(
-          'Location Error',
-          'Could not look up the destination. Please try again.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_LOOKUP_ERROR);
+        Alert.alert(appMessage.title, appMessage.message);
       }
 
       return null;
@@ -472,10 +467,8 @@ export default function RenterScreen() {
         const permission = await requestCameraPermission();
 
         if (!permission.granted) {
-          Alert.alert(
-            'Camera Permission',
-            'Laster needs camera access to photograph your cargo.'
-          );
+          const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CAMERA_PERMISSION_REQUIRED);
+          Alert.alert(appMessage.title, appMessage.message);
           return;
         }
       }
@@ -485,10 +478,8 @@ export default function RenterScreen() {
 
     } catch (error) {
       console.error('Cargo camera permission error:', error);
-      Alert.alert(
-        'Camera Error',
-        'Unable to access the camera.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CAMERA_ACCESS_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     }
   };
 
@@ -506,10 +497,8 @@ export default function RenterScreen() {
       }
     } catch (error) {
       console.error('Cargo photo capture error:', error);
-      Alert.alert(
-        'Camera Error',
-        'Unable to take the cargo photo.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CARGO_PHOTO_CAPTURE_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     }
   };
 
@@ -520,9 +509,10 @@ export default function RenterScreen() {
     if (requestingTrip) return;
 
     if (!supabaseAuthUser || !customer) {
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_REQUIRED);
       Alert.alert(
-        'Customer Account Required',
-        'Please log in or open a Laster customer account before requesting a trip.',
+        message.title,
+        message.message,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -536,26 +526,20 @@ export default function RenterScreen() {
 
     // Required rental information
     if (!to.trim() || !cargo || !firstName || !phone || !payment) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter a destination, Cargo, First Name, Phone, and Payment information.'
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_MISSING_INFORMATION);
+      Alert.alert(message.title, message.message);
       return;
     }
 
     if (!originLocation) {
-      Alert.alert(
-        'Location Required',
-        'Laster needs your current location to request a pickup.'
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_PICKUP_LOCATION_REQUIRED);
+      Alert.alert(message.title, message.message);
       return;
     }
 
     if (!toLocation) {
-      Alert.alert(
-        'Destination Not Located',
-        'Please search for and select a valid destination first.'
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_NOT_LOCATED);
+      Alert.alert(message.title, message.message);
       return;
     }
 
@@ -566,10 +550,8 @@ export default function RenterScreen() {
 
       // Verify that the route and fare have been calculated.
       if (routeDistance === null || routeFare === null) {
-        Alert.alert(
-          'Route Not Ready',
-          'Please select both locations and wait for the distance and fare to be calculated.',
-        );
+        const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
+        Alert.alert(message.title, message.message);        
         return;
       }
 
@@ -589,10 +571,8 @@ export default function RenterScreen() {
           });
 
         if (uploadError) {
-          Alert.alert(
-            'Photo Upload Error',
-            `The cargo photo could not be uploaded.\n\n${uploadError.message}`
-          );
+          const message = getAppMessage(MESSAGE_CODES.CUSTOMER_CARGO_PHOTO_UPLOAD_ERROR,uploadError.message);
+          Alert.alert(message.title, message.message);
           return;
         }
 
@@ -632,12 +612,9 @@ export default function RenterScreen() {
       );
 
       if (error || !result?.trip) {
-        Alert.alert(
-          'Trip Error',
-          `The trip could not be requested.\n\n${
-            result?.error ?? error?.message ?? 'Unknown error'
-          }`,
-        );
+        const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUEST_ERROR,
+          result?.error ?? error?.message ?? 'Unknown error');
+        Alert.alert(message.title, message.message);
         return;
       }
 
@@ -685,16 +662,13 @@ export default function RenterScreen() {
         await AsyncStorage.setItem(currentTripStorageKey,newTrip.tripID,);
       }
 
-      Alert.alert(
-        'Trip Requested',
-        `Your trip has been requested.\n\nFare: $${Number(newTrip.fare).toFixed(2)}`,
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUESTED,
+        `Fare: $${Number(newTrip.fare).toFixed(2)}`);
+      Alert.alert(message.title, message.message);
     } catch (error) {
       console.error('Request trip failed:', error);
-      Alert.alert(
-        'Trip Error',
-        'An unexpected error occurred while requesting your trip. Please try again.',
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUEST_UNEXPECTED_ERROR);
+      Alert.alert(message.title, message.message);
     } finally {
       setRequestingTrip(false);
     }      
@@ -712,10 +686,9 @@ export default function RenterScreen() {
 
       if (error || data?.error) {
         console.error('Complete trip error:', error?.message ?? data?.error);
-        Alert.alert(
-          'Trip Error',
-          data?.error ?? `The trip could not be completed.\n\n${error?.message ?? 'Please try again.'}`,
-        );
+        const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_COMPLETION_ERROR,
+          error?.message ?? 'Please try again.');
+        Alert.alert(message.title, message.message);
         return;
       }
 
@@ -726,7 +699,8 @@ export default function RenterScreen() {
       );
     } catch (error) {
       console.error('Complete trip failed:', error);
-      Alert.alert('Trip Error', 'An unexpected error occurred. Please try again.');
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_COMPLETION_UNEXPECTED_ERROR);
+      Alert.alert(message.title, message.message);
     } finally {
       setCompletingTrip(false);
     }
@@ -744,10 +718,9 @@ export default function RenterScreen() {
 
       if (error || data?.error) {
         console.error('Abort trip error:', error?.message ?? data?.error);
-        Alert.alert(
-          'Trip Error',
-          data?.error ?? `The trip could not be aborted.\n\n${error?.message ?? 'Please try again.'}`,
-        );
+        const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_ABORT_ERROR,
+          error?.message ?? 'Please try again.');
+        Alert.alert(message.title, message.message);
         return;
       }
 
@@ -758,10 +731,8 @@ export default function RenterScreen() {
       );
     } catch (error) {
       console.error('Abort trip failed:', error);
-      Alert.alert(
-        'Trip Error',
-        'An unexpected error occurred while aborting your trip. Please try again.',
-      );
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_ABORT_UNEXPECTED_ERROR);
+      Alert.alert(message.title, message.message);
     } finally {
       setAbortingTrip(false);
     }
