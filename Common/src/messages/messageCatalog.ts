@@ -372,5 +372,9 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   'TRP-085': {
     title: 'Delete Error',
     message: 'Your account could not be checked for deletion.',
-  },           
+  },
+  'TRP-086': {
+    title: 'Choose a Location',
+    message: 'Search for an address or tap the map first.',
+  },             
 };

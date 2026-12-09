@@ -1,3 +1,7 @@
+import {
+  getAppMessage,
+  MESSAGE_CODES,
+} from '@laster/common';
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -280,10 +284,8 @@ export default function LocationPicker({
 
   const confirmSelection = () => {
     if (!selected) {
-      Alert.alert(
-        'Choose a Location',
-        'Search for an address or tap the map first.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOCATION_PICKER_REQUIRED);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
