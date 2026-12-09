@@ -98,10 +98,8 @@ export default function DriverScreen() {
       !Number.isFinite(latitude) ||
       !Number.isFinite(longitude)
     ) {
-      Alert.alert(
-        'Navigation Unavailable',
-        'The destination coordinates are missing.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_NAVIGATION_UNAVAILABLE);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -115,10 +113,8 @@ export default function DriverScreen() {
     } catch (error) {
       console.error('Could not open Google Maps:', error);
 
-      Alert.alert(
-        'Navigation Error',
-        'Could not open Google Maps.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_NAVIGATION_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     }
   };
 
@@ -574,7 +570,13 @@ export default function DriverScreen() {
           }
         }
 
-        Alert.alert('Arrival Not Reported', message);
+        const appMessage = getAppMessage(
+          MESSAGE_CODES.TRIP_ARRIVAL_NOT_REPORTED,
+          message === 'Could not report your arrival. Please try again.'
+            ? undefined
+            : message
+        );
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
@@ -589,10 +591,8 @@ export default function DriverScreen() {
       setWithinArrivalRange(false);
     } catch (error) {
       console.error('Report arrival failed:', error);
-      Alert.alert(
-        'Arrival Error',
-        'An unexpected error occurred while reporting arrival.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setArrivingTripID(null);
     }
@@ -617,11 +617,11 @@ export default function DriverScreen() {
           error?.message ?? data?.error
         );
 
-        Alert.alert(
-          'Trip Error',
-          data?.error ??
-            `The trip could not be aborted.\n\n${error?.message ?? 'Please try again.'}`
+        const appMessage = getAppMessage(
+          MESSAGE_CODES.TRIP_ABORT_FAILED,
+          data?.error ?? error?.message ?? 'Please try again.'
         );
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
@@ -639,10 +639,8 @@ export default function DriverScreen() {
       );
     } catch (error) {
       console.error('Abort trip failed:', error);
-      Alert.alert(
-        'Trip Error',
-        'An unexpected error occurred while aborting the trip. Please try again.',
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ABORT_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAbortingTripID(null);
     }

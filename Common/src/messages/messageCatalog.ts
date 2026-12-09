@@ -62,4 +62,134 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     message:
       'An unexpected error occurred while accepting the trip. Please try again.',
   },
+  'TRP-014': {
+    title: 'Arrival Not Reported',
+    message:
+      'Could not report your arrival. Please try again.',
+  },
+  'TRP-015': {
+    title: 'Arrival Error',
+    message:
+      'An unexpected error occurred while reporting arrival.',
+  },
+  'TRP-016': {
+    title: 'Trip Error',
+    message:
+      'The trip could not be aborted.',
+  },
+  'TRP-017': {
+    title: 'Trip Error',
+    message:
+      'An unexpected error occurred while aborting the trip. Please try again.',
+  },
+  'TRP-018': {
+    title: 'Navigation Unavailable',
+    message: 'The destination coordinates are missing.',
+  },
+  'TRP-019': {
+    title: 'Navigation Error',
+    message: 'Could not open Google Maps.',
+  },
+  'TRP-020': {
+    title: 'Missing Information',
+    message: 'Please enter your email address and password.',
+  },
+  'TRP-021': {
+    title: 'Login Error',
+    message: 'Unable to log in. Please try again.',
+  },
+  'TRP-022': {
+    title: 'Login Error',
+    message: 'An unexpected error occurred while logging in.',
+  },
+  'TRP-023': {
+    title: 'Missing Information',
+    message:
+      'Please enter your first and last name, phone number, email, and password.',
+  },
+  'TRP-024': {
+    title: 'Invalid Password',
+    message: 'Your password must be at least 6 characters.',
+  },
+  'TRP-025': {
+    title: 'Certification Required',
+    message:
+      'Please confirm that the information you provided is correct before opening your account.',
+  },
+  'TRP-026': {
+    title: 'Account Error',
+    message: 'The account could not be created.',
+  },
+  'TRP-027': {
+    title: 'Account Created',
+    message:
+      'Your account was created, but you will need to log in before submitting your documents.',
+  },
+  'TRP-028': {
+    title: 'Photo Upload Error',
+    message: 'The truck photo could not be uploaded.',
+  },
+  'TRP-029': {
+    title: 'Account Opened',
+    message:
+      'You have opened a Laster driver account and you are now logged in.',
+  },
+  'TRP-030': {
+    title: 'Photo Upload Error',
+    message: 'A photo could not be uploaded.',
+  },
+  'TRP-031': {
+    title: 'Account Error',
+    message: 'The account could not be updated.',
+  },
+  'TRP-032': {
+    title: 'Account Updated',
+    message: 'Your account has been updated.',
+  },
+  'TRP-033': {
+    title: 'Account Error',
+    message: 'An unexpected error occurred while updating your account.',
+  },
+  'TRP-034': {
+    title: 'Account Error',
+    message: "The driver's current trip could not be checked.",
+  },
+  'TRP-035': {
+    title: 'Cannot Delete Account',
+    message:
+      'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.',
+  },
+  'TRP-036': {
+    title: 'Delete Account',
+    message:
+      'This will permanently delete your Laster driver account and associated data. This action cannot be undone.',
+  },
+  'TRP-037': {
+    title: 'Delete Account Error',
+    message: 'The driver account could not be deleted.',
+  },
+  'TRP-038': {
+    title: 'Account Deleted',
+    message: 'Your account has been permanently deleted.',
+  },
+  'TRP-039': {
+    title: 'Delete Account Error',
+    message: 'The account could not be deleted. Please try again.',
+  },
+  'TRP-040': {
+    title: 'Account Error',
+    message: 'An unexpected error occurred while checking your account.',
+  },
+  'TRP-041': {
+    title: 'Logout Error',
+    message: 'Unable to log out.',
+  },
+  'TRP-042': {
+    title: 'Logout Error',
+    message: 'An unexpected error occurred while logging out.',
+  },
+  'TRP-043': {
+    title: 'Payout Setup Error',
+    message: 'Payout setup could not be started. Please try again.',
+  },      
 };

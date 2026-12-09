@@ -12,7 +12,11 @@ import {
   View
 } from 'react-native';
 
-import { useAccountAction } from '@laster/common';
+import {
+  getAppMessage,
+  MESSAGE_CODES,
+  useAccountAction,
+} from '@laster/common';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import 'react-native-get-random-values';
@@ -242,10 +246,8 @@ export default function DriverAccountScreen() {
     }
 
     if (!email || !password) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter your email address and password.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_LOGIN_MISSING_INFORMATION);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -258,17 +260,16 @@ export default function DriverAccountScreen() {
       });
 
       if (error) {
-        Alert.alert('Login Error', error.message);
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_LOGIN_ERROR);
+        Alert.alert(appMessage.title, error.message);
         return;
       }
 
       setPassword('');
     } catch (error) {
       console.error('Login failed:', error);
-      Alert.alert(
-        'Login Error',
-        'An unexpected error occurred while logging in.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_LOGIN_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -328,26 +329,20 @@ export default function DriverAccountScreen() {
 
   const openAccount = async () => {
     if (!firstName || !lastName || !phone || !email || !password) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter your first and last name, phone number, email, and password.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_MISSING_INFORMATION);
+      Alert.alert(appMessage.title, appMessage.message);      
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert(
-        'Invalid Password',
-        'Your password must be at least 6 characters.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_INVALID_PASSWORD);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
     if (!certificationAccepted) {
-      Alert.alert(
-        'Certification Required',
-        'Please confirm that the information you provided is correct before opening your account.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CERTIFICATION_REQUIRED);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -357,12 +352,14 @@ export default function DriverAccountScreen() {
     });
 
     if (error) {
-      Alert.alert('Account Error', error.message);
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, error.message);
       return;
     }
 
     if (!data.user) {
-      Alert.alert('Account Error', 'The account could not be created.');
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -374,10 +371,8 @@ export default function DriverAccountScreen() {
         });
 
       if (signInError) {
-        Alert.alert(
-          'Account Created',
-          'Your account was created, but you will need to log in before submitting your documents.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATED_LOGIN_REQUIRED);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
     }
@@ -387,12 +382,10 @@ export default function DriverAccountScreen() {
       try {
         truckPhotoUrl = await uploadTruckPhoto();
       } catch (error) {
-      Alert.alert(
-        'Photo Upload Error',
-        error instanceof Error
-          ? error.message
-          : 'The truck photo could not be uploaded.'
-      );
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_TRUCK_PHOTO_UPLOAD_ERROR);
+        Alert.alert(appMessage.title,
+          error instanceof Error ? error.message : appMessage.message
+        );
       return;
     }
 
@@ -425,7 +418,8 @@ export default function DriverAccountScreen() {
       });
 
     if (driverError) {
-      Alert.alert('Account Error', driverError.message);
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, driverError.message);
       return;
     }
 
@@ -459,10 +453,8 @@ export default function DriverAccountScreen() {
 
     setPassword('');
 
-    Alert.alert(
-      'Account Opened',
-      'You have opened a Laster driver account and you are now logged in.'
-    );
+    const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_OPENED);
+    Alert.alert(appMessage.title, appMessage.message);    
   };
 
   const updateAccount = async () => {
@@ -478,11 +470,9 @@ export default function DriverAccountScreen() {
       try {
         truckPhotoUrl = await uploadTruckPhoto();
       } catch (error) {
-        Alert.alert(
-          'Photo Upload Error',
-          error instanceof Error
-            ? error.message
-            : 'A photo could not be uploaded.'
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_PHOTO_UPLOAD_ERROR);
+        Alert.alert(appMessage.title,
+          error instanceof Error ? error.message : appMessage.message
         );
         return;
       }
@@ -510,10 +500,8 @@ export default function DriverAccountScreen() {
         .eq('driver_id', driver.driverID);
 
       if (error) {
-        Alert.alert(
-          'Account Error',
-          `The account could not be updated.\n\n${error.message}`
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_UPDATE_ERROR,error.message);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
@@ -551,16 +539,12 @@ export default function DriverAccountScreen() {
         insuranceExpirationDate,
       });
 
-      Alert.alert(
-        'Account Updated',
-        'Your account has been updated.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_UPDATED);
+      Alert.alert(appMessage.title, appMessage.message);
     } catch (error) {
       console.error('Update account failed:', error);
-      Alert.alert(
-        'Account Error',
-        'An unexpected error occurred while updating your account.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_UPDATE_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -584,24 +568,21 @@ export default function DriverAccountScreen() {
           .maybeSingle();
 
       if (acceptedTripError) {
-        Alert.alert(
-          'Account Error',
-          `The driver's current trip could not be checked.\n\n${acceptedTripError.message}`
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_CHECK_ERROR,acceptedTripError.message);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
       if (acceptedTrip) {
-        Alert.alert(
-          'Cannot Delete Account',
-          'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_ACTIVE_TRIP);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_CONFIRMATION);
       Alert.alert(
-        'Delete Account',
-        'This will permanently delete your Laster driver account and associated data. This action cannot be undone.',
+        appMessage.title,
+        appMessage.message,
         [
           {
             text: 'Cancel',
@@ -624,27 +605,21 @@ export default function DriverAccountScreen() {
                   );
 
                 if (error) {
-                  Alert.alert(
-                    'Delete Account Error',
-                    error.message
-                  );
+                  const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_ERROR);
+                  Alert.alert(appMessage.title, error.message);
                   return;
                 }
 
                 if (!data?.success) {
-                  Alert.alert(
-                    'Delete Account Error',
-                    data?.error ??
-                      'The driver account could not be deleted.'
-                  );
+                  const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_ERROR);
+                  Alert.alert(appMessage.title,data?.error ?? appMessage.message);
                   return;
                 }
 
                 setDriver(null);
 
-                Alert.alert(
-                  'Account Deleted',
-                  'Your account has been permanently deleted.',
+                const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETED);
+                Alert.alert(appMessage.title,appMessage.message,
                   [
                     {
                       text: 'OK',
@@ -656,12 +631,10 @@ export default function DriverAccountScreen() {
                 );
               } catch (error) {
                 console.error('Delete account failed:', error);
-
+                const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_ERROR);
                 Alert.alert(
-                  'Delete Account Error',
-                  error instanceof Error
-                    ? error.message
-                    : 'The account could not be deleted. Please try again.'
+                  appMessage.title,
+                  error instanceof Error ? error.message : appMessage.message
                 );
               } finally {
                 setAccountAction(null);
@@ -672,10 +645,8 @@ export default function DriverAccountScreen() {
       );
     } catch (error) {
       console.error('Delete account check failed:', error);
-      Alert.alert(
-        'Account Error',
-        'An unexpected error occurred while checking your account.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_DELETE_CHECK_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -692,17 +663,16 @@ export default function DriverAccountScreen() {
       const { error } = await supabase.auth.signOut();
 
       if (error) {
-        Alert.alert('Logout Error', error.message);
+        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_LOGOUT_ERROR);
+        Alert.alert(appMessage.title, error.message);
         return;
       }
 
       setDriver(null);
     } catch (error) {
       console.error('Logout failed:', error);
-      Alert.alert(
-        'Logout Error',
-        'An unexpected error occurred while logging out.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_LOGOUT_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -738,11 +708,10 @@ export default function DriverAccountScreen() {
 
       await Linking.openURL(data.url);
     } catch (error) {
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_SETUP_ERROR);
       Alert.alert(
-        'Payout Setup Error',
-        error instanceof Error
-          ? error.message
-          : 'Payout setup could not be started. Please try again.'
+        appMessage.title,
+        error instanceof Error ? error.message : appMessage.message
       );
     } finally {
       setPayoutLoading(false);
