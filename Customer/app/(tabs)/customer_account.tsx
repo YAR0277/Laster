@@ -1,5 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { formatDisplayTripID, useAccountAction } from '@laster/common';
+import {
+  formatDisplayTripID,
+  getAppMessage,
+  MESSAGE_CODES,
+  useAccountAction,
+} from '@laster/common';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStripe } from '@stripe/stripe-react-native';
 import {
@@ -125,18 +130,14 @@ export default function CustomerAccountScreen() {
 
   const openAccount = async () => {
     if (!firstName || !lastName || !phone || !email || !password) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter your first name, last name, phone, email, and password.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_MISSING_INFORMATION);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert(
-        'Invalid Password',
-        'Your password must be at least 6 characters.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_INVALID_PASSWORD);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -146,15 +147,14 @@ export default function CustomerAccountScreen() {
     });
 
     if (error) {
-      Alert.alert('Account Error', error.message);
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, error.message);
       return;
     }
 
     if (!data.user) {
-      Alert.alert(
-        'Account Error',
-        'The account could not be created.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -171,7 +171,8 @@ export default function CustomerAccountScreen() {
       });
 
     if (customerError) {
-      Alert.alert('Account Error', customerError.message);
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_CREATION_ERROR);
+      Alert.alert(appMessage.title, customerError.message);
       return;
     }
 
@@ -183,10 +184,8 @@ export default function CustomerAccountScreen() {
         });
 
       if (signInError) {
-        Alert.alert(
-          'Account Opened',
-          'You have opened an account, but you will need to log in.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_CREATED_LOGIN_REQUIRED);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
     }
@@ -211,18 +210,14 @@ export default function CustomerAccountScreen() {
       return;
     }
 
-    Alert.alert(
-      'Account Opened',
-      'You have opened an account, and you are now logged in.'
-    );
+    const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_OPENED);
+    Alert.alert(appMessage.title, appMessage.message);
   };
 
   const login = async () => {
     if (!email || !password) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter your email and password.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOGIN_MISSING_INFORMATION);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -233,15 +228,14 @@ export default function CustomerAccountScreen() {
       });
 
     if (error) {
-      Alert.alert('Login Error', error.message);
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOGIN_ERROR);
+      Alert.alert(appMessage.title, error.message);
       return;
     }
 
     if (!data.user) {
-      Alert.alert(
-        'Login Error',
-        'The account could not be logged in.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOGIN_FAILED);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -250,7 +244,8 @@ export default function CustomerAccountScreen() {
 
   const setupCustomerCard = async () => {
     if (!customer || !supabaseAuthUser) {
-      Alert.alert('Login Required', 'Please log in to add a payment card.');
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CARD_LOGIN_REQUIRED);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -304,12 +299,13 @@ export default function CustomerAccountScreen() {
         paymentMethodExpMonth: verified.expMonth,
         paymentMethodExpYear: verified.expYear,
       });
-      Alert.alert('Card Saved', `Your ${cardLabel} card is saved for Laster payments.`);
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CARD_SAVED);
+      Alert.alert(appMessage.title,
+        `Your ${cardLabel} card is saved for Laster payments.`);
     } catch (error) {
-      Alert.alert(
-        'Payment Setup Error',
-        error instanceof Error ? error.message : 'Unable to save your card.',
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CARD_SETUP_ERROR);
+      Alert.alert(appMessage.title,
+        error instanceof Error ? error.message : appMessage.message);
     } finally {
       setPaymentLoading(false);
     }
@@ -326,18 +322,18 @@ export default function CustomerAccountScreen() {
       const { error } = await supabase.auth.signOut();
 
       if (error) {
-        Alert.alert('Logout Error', error.message);
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOGOUT_ERROR);
+        Alert.alert(appMessage.title, error.message);
         return;
       }
 
       setCustomer(null);
     } catch (error) {
-      Alert.alert(
-        'Logout Error',
-        error instanceof Error
-          ? error.message
-          : 'An unexpected error occurred while logging out.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOGOUT_UNEXPECTED_ERROR);
+      Alert.alert(appMessage.title,
+        error instanceof Error 
+        ? error.message 
+        : appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -349,10 +345,8 @@ export default function CustomerAccountScreen() {
     }
 
     if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
-      Alert.alert(
-        'Missing Information',
-        'Please enter your first name, last name, and phone number.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_UPDATE_MISSING_INFORMATION);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -383,17 +377,13 @@ export default function CustomerAccountScreen() {
         phone: updatedPhone,
       });
 
-      Alert.alert(
-        'Account Updated',
-        'Your account has been updated.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_UPDATED);
+      Alert.alert(appMessage.title, appMessage.message);
     } catch (error) {
-      Alert.alert(
-        'Update Error',
-        error instanceof Error
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_UPDATE_ERROR);
+      Alert.alert(appMessage.title, error instanceof Error
           ? error.message
-          : 'Your account information could not be updated.'
-      );
+          : appMessage.message);
     } finally {
       setAccountAction(null);
     }
@@ -421,10 +411,8 @@ export default function CustomerAccountScreen() {
       }
 
       if (acceptedTrip) {
-        Alert.alert(
-          'Cannot Delete Account',
-          'You cannot delete your account while you have an accepted trip. Please complete or abort your current trip first.'
-        );
+        const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_ACTIVE_TRIP);
+        Alert.alert(appMessage.title, appMessage.message);
         return;
       }
 
@@ -459,17 +447,14 @@ export default function CustomerAccountScreen() {
 
                 setCustomer(null);
 
-                Alert.alert(
-                  'Account Deleted',
-                  'Your account has been deleted.'
-                );
+                const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_DELETED);
+                Alert.alert(appMessage.title, appMessage.message);
               } catch (error) {
-                Alert.alert(
-                  'Delete Error',
+                const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_DELETE_ERROR);
+                Alert.alert(appMessage.title,
                   error instanceof Error
                     ? error.message
-                    : 'Your account could not be deleted.'
-                );
+                    : appMessage.message);
               } finally {
                 setAccountAction(null);
               }
@@ -478,12 +463,11 @@ export default function CustomerAccountScreen() {
         ]
       );
     } catch (error) {
-      Alert.alert(
-        'Delete Error',
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ACCOUNT_DELETE_CHECK_ERROR);
+      Alert.alert(appMessage.title,
         error instanceof Error
           ? error.message
-          : 'Your account could not be checked for deletion.'
-      );
+          : appMessage.message);
     } finally {
       setAccountAction(null);
     }

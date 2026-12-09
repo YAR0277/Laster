@@ -282,5 +282,95 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     title: 'Trip Error',
     message:
       'An unexpected error occurred while aborting your trip. Please try again.',
-  },         
+  },
+  'TRP-065': {
+    title: 'Missing Information',
+    message:
+      'Please enter your first name, last name, phone, email, and password.',
+  },
+  'TRP-066': {
+    title: 'Invalid Password',
+    message: 'Your password must be at least 6 characters.',
+  },
+  'TRP-067': {
+    title: 'Account Error',
+    message: 'The account could not be created.',
+  },
+  'TRP-068': {
+    title: 'Account Opened',
+    message:
+      'You have opened an account, but you will need to log in.',
+  },
+  'TRP-069': {
+    title: 'Account Opened',
+    message:
+      'You have opened an account, and you are now logged in.',
+  },
+  'TRP-070': {
+    title: 'Missing Information',
+    message: 'Please enter your email and password.',
+  },
+  'TRP-071': {
+    title: 'Login Error',
+    message: 'Unable to log in. Please try again.',
+  },
+  'TRP-072': {
+    title: 'Login Error',
+    message: 'The account could not be logged in.',
+  },
+  'TRP-073': {
+    title: 'Login Required',
+    message: 'Please log in to add a payment card.',
+  },
+  'TRP-074': {
+    title: 'Card Saved',
+    message: 'Your payment card is saved for Laster payments.',
+  },
+  'TRP-075': {
+    title: 'Payment Setup Error',
+    message: 'Unable to save your card.',
+  },
+  'TRP-076': {
+    title: 'Logout Error',
+    message: 'Unable to log out.',
+  },
+  'TRP-077': {
+    title: 'Logout Error',
+    message: 'An unexpected error occurred while logging out.',
+  },
+  'TRP-078': {
+    title: 'Missing Information',
+    message:
+      'Please enter your first name, last name, and phone number.',
+  },
+  'TRP-079': {
+    title: 'Account Updated',
+    message: 'Your account has been updated.',
+  },
+  'TRP-080': {
+    title: 'Update Error',
+    message: 'Your account information could not be updated.',
+  },
+  'TRP-081': {
+    title: 'Cannot Delete Account',
+    message:
+      'You cannot delete your account while you have an accepted trip. Please complete or abort your current trip first.',
+  },
+  'TRP-082': {
+    title: 'Delete Account',
+    message:
+      'This will close your account. Trip information will be retained. This action cannot be undone.',
+  },
+  'TRP-083': {
+    title: 'Account Deleted',
+    message: 'Your account has been deleted.',
+  },
+  'TRP-084': {
+    title: 'Delete Error',
+    message: 'Your account could not be deleted.',
+  },
+  'TRP-085': {
+    title: 'Delete Error',
+    message: 'Your account could not be checked for deletion.',
+  },           
 };
