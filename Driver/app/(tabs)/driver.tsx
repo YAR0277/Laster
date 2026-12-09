@@ -25,6 +25,7 @@ import { useDriverLocation } from '../../data/driverLocationProvider';
 import { useDriver } from '../../data/driverProvider';
 import { DEFAULT_TRIP_SEARCH_RADIUS_MILES, getTripSearchRadiusMiles, } from '../../data/settings';
 import { useTrip } from '../../data/trip';
+import { logDriverEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 const METERS_PER_MILE = 1609.344;
@@ -482,7 +483,7 @@ export default function DriverScreen() {
           }
         }
 
-        console.log('Trip acceptance failed:', message);
+        logDriverEvent('error', 'trip_accept');
         const messageCode = getMessageCode(message);
         const appMessage = getAppMessage(messageCode);
         Alert.alert(
@@ -513,8 +514,9 @@ export default function DriverScreen() {
             : trip
         )
       );
+      logDriverEvent('info', 'trip_accept');
     } catch (error) {
-      console.error('Accept trip failed:', error);
+      logDriverEvent('error', 'trip_accept');
       const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ACCEPTANCE_UNEXPECTED_ERROR);
       Alert.alert(appMessage.title, appMessage.message);
     } finally {
@@ -552,6 +554,7 @@ export default function DriverScreen() {
       );
 
       if (error || data?.error || data?.status !== 'Arrived') {
+        logDriverEvent('error', 'driver_arrival');
         let message =
           data?.error ??
           'Could not report your arrival. Please try again.';
@@ -589,8 +592,9 @@ export default function DriverScreen() {
       );
 
       setWithinArrivalRange(false);
+      logDriverEvent('info', 'driver_arrival');
     } catch (error) {
-      console.error('Report arrival failed:', error);
+      logDriverEvent('error', 'driver_arrival');
       const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_UNEXPECTED_ERROR);
       Alert.alert(appMessage.title, appMessage.message);
     } finally {

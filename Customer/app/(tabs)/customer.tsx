@@ -32,6 +32,7 @@ import { Trip, useTrip } from '../../data/trip';
 import { nativeLocationProvider } from '../../lib/location/nativeLocationProvider';
 import { osmMappingProvider } from '../../lib/location/osmMappingProvider';
 import type { Coordinates } from '../../lib/location/types';
+import { logCustomerEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
@@ -430,6 +431,7 @@ export default function RenterScreen() {
     try {
       const result = await osmMappingProvider.doGeocode(address);            
       if (!result) {
+        logCustomerEvent('error', 'destination_search');
         const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_NOT_FOUND);
         Alert.alert(appMessage.title, appMessage.message);
         return null;
@@ -437,10 +439,11 @@ export default function RenterScreen() {
 
       setTo(result.formattedAddress);
       setToLocation(result.coordinates);
+      logCustomerEvent('info', 'destination_search');
 
       return result.coordinates;
     } catch (error) {
-      console.warn('Destination lookup failed:', error);
+      logCustomerEvent('error', 'destination_search');
 
       if (
         error instanceof Error &&
@@ -571,6 +574,7 @@ export default function RenterScreen() {
           });
 
         if (uploadError) {
+          logCustomerEvent('error', 'trip_request');
           const message = getAppMessage(MESSAGE_CODES.CUSTOMER_CARGO_PHOTO_UPLOAD_ERROR,uploadError.message);
           Alert.alert(message.title, message.message);
           return;
@@ -612,6 +616,7 @@ export default function RenterScreen() {
       );
 
       if (error || !result?.trip) {
+        logCustomerEvent('error', 'trip_request');
         const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUEST_ERROR,
           result?.error ?? error?.message ?? 'Unknown error');
         Alert.alert(message.title, message.message);
@@ -665,8 +670,9 @@ export default function RenterScreen() {
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUESTED,
         `Fare: $${Number(newTrip.fare).toFixed(2)}`);
       Alert.alert(message.title, message.message);
+      logCustomerEvent('info', 'trip_request');
     } catch (error) {
-      console.error('Request trip failed:', error);
+      logCustomerEvent('error', 'trip_request');
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_REQUEST_UNEXPECTED_ERROR);
       Alert.alert(message.title, message.message);
     } finally {
@@ -685,7 +691,7 @@ export default function RenterScreen() {
       });
 
       if (error || data?.error) {
-        console.error('Complete trip error:', error?.message ?? data?.error);
+        logCustomerEvent('error', 'trip_complete');
         const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_COMPLETION_ERROR,
           error?.message ?? 'Please try again.');
         Alert.alert(message.title, message.message);
@@ -697,8 +703,9 @@ export default function RenterScreen() {
           trip.tripID === currentTripID ? { ...trip, status: 'Completed' } : trip
         )
       );
+      logCustomerEvent('info', 'trip_complete');
     } catch (error) {
-      console.error('Complete trip failed:', error);
+      logCustomerEvent('error', 'trip_complete');
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_COMPLETION_UNEXPECTED_ERROR);
       Alert.alert(message.title, message.message);
     } finally {

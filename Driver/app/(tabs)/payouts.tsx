@@ -20,6 +20,7 @@ import { styles as commonStyles } from '../../../Common/src/components/common';
 import { styles as payoutStyles } from '../../components/driver_payouts';
 import { useAuth } from '../../data/auth';
 import { useDriver } from '../../data/driverProvider';
+import { logDriverEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 type Transfer = {
@@ -215,8 +216,12 @@ export default function PayoutsScreen() {
                 }
               );
 
-              if (error) throw error;
+              if (error) {
+                logDriverEvent('error', 'instant_payout');
+                throw error;
+              }
 
+              logDriverEvent('info', 'instant_payout');
               setPendingPayoutKeys((current) => {
                 const updated = { ...current };
                 delete updated[transfer.transfer_id];
@@ -228,7 +233,7 @@ export default function PayoutsScreen() {
 
               await loadPayoutData();
             } catch (error) {
-              console.error('Instant payout error:', error);
+              logDriverEvent('error', 'instant_payout');
               const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_REQUEST_ERROR);
               Alert.alert(appMessage.title, appMessage.message);
             } finally {
