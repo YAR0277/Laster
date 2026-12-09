@@ -801,3 +801,139 @@
   align-items: center;
   justify-content: center;
 }
+
+/* Production logs */
+
+.logs-workspace {
+  margin: 0 6% 40px;
+}
+
+.logs-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.logs-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.logs-panel-heading h2 {
+  margin: 0 0 5px;
+  color: #263947;
+  font-size: 17px;
+}
+
+.logs-panel-heading span {
+  color: #82909c;
+  font-size: 12px;
+}
+
+.logs-history-heading {
+  border-top: 1px solid #e3e8ee;
+}
+
+.logging-toggle {
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid #287b57;
+  border-radius: 6px;
+  background: #287b57;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.logging-toggle.logging-enabled {
+  border-color: #b42318;
+  background: #fff;
+  color: #b42318;
+}
+
+.logging-toggle:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.logs-error {
+  margin: 16px;
+  padding: 12px 15px;
+  border: 1px solid #f0c7c3;
+  border-radius: 6px;
+  background: #fff5f4;
+  color: #a52a20;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.logs-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.logs-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.logs-table th,
+.logs-table td {
+  padding: 12px 15px;
+  border-bottom: 1px solid #edf0f3;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.logs-table th {
+  background: #f8fafc;
+  color: #647585;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.logs-table td {
+  color: #354655;
+  font-size: 12px;
+}
+
+.log-level {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.log-level-info {
+  background: #e8f1fb;
+  color: #245b91;
+}
+
+.log-level-warning {
+  background: #fff4df;
+  color: #946200;
+}
+
+.log-level-error {
+  background: #fff0ee;
+  color: #b42318;
+}
+
+@media (max-width: 700px) {
+  .logs-workspace {
+    margin: 0 16px 30px;
+  }
+
+  .logs-panel-heading {
+    align-items: flex-start;
+  }
+}

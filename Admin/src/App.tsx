@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { useEffect, useState, type SyntheticEvent } from 'react'
 import './App.css'
 import { supabase } from './lib/supabase'
+import Logs from './Logs'
 import Transfers from './Transfers'
 
 type AdminStatus = 'checking' | 'allowed' | 'denied' | 'error'
@@ -69,7 +70,7 @@ function App() {
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
-  const [activeSection, setActiveSection] = useState<'drivers' | 'transfers'>('drivers')
+  const [activeSection, setActiveSection] = useState<'drivers' | 'transfers' | 'logs'>('drivers')
 
   // Restore the browser session and listen for authentication changes.
   useEffect(() => {
@@ -331,6 +332,13 @@ function App() {
           >
             Transfers
           </button>
+
+          <button
+            className={activeSection === 'logs' ? 'active' : ''}
+            onClick={() => setActiveSection('logs')}
+          >
+            Logs
+          </button>
         </nav>
 
         {activeSection === 'drivers' ? (
@@ -578,8 +586,10 @@ function App() {
               </section>
             </section>
           </>
-        ) : (
+        ) : activeSection === 'transfers' ? (
           <Transfers />
+        ) : (
+          <Logs />
         )}
       </main>
     )
