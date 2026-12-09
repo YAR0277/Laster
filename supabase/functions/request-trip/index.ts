@@ -100,6 +100,7 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return jsonResponse({ error: 'Invalid or expired session.' }, 401);
 
@@ -157,7 +158,6 @@ Deno.serve(async (req) => {
       '?overview=false&steps=false';
 
     const routeResponse = await fetch(osrmUrl);
-
     if (!routeResponse.ok) {
       console.error('OSRM route request failed:', routeResponse.status);
       return jsonResponse(
@@ -206,50 +206,8 @@ Deno.serve(async (req) => {
     const tripID = `T${crypto.randomUUID()}`;
     const requestedAt = new Date().toISOString();
 
-    // Resolve pickup coordinates to a readable address.
-    let pickupAddress = from.trim();
-
-    try {
-      const geocodeUrl = new URL(
-        'https://nominatim.openstreetmap.org/reverse',
-      );
-
-      geocodeUrl.search = new URLSearchParams({
-        format: 'jsonv2',
-        lat: String(fromLatitude),
-        lon: String(fromLongitude),
-      }).toString();
-
-      const geocodeResponse = await fetch(geocodeUrl, {
-        headers: {
-          'User-Agent': 'Laster/1.0 (Laster app)',
-        },
-      });
-
-      console.log('Reverse geocoding URL:', geocodeUrl.toString());
-      console.log('Reverse geocoding HTTP status:', geocodeResponse.status);  
-
-      const geocodeBody = await geocodeResponse.text();
-      console.log('Reverse geocoding response body:', geocodeBody);
-
-      if (geocodeResponse.ok) {
-        const geocodeResult = JSON.parse(geocodeBody);
-
-        if (
-          typeof geocodeResult.display_name === 'string' &&
-          geocodeResult.display_name.trim()
-        ) {
-          pickupAddress = geocodeResult.display_name.trim();
-        }
-      } else {
-        console.error(
-          'Pickup reverse-geocoding failed:',
-          geocodeResponse.status,
-        );
-      }
-    } catch (error) {
-      console.error('Pickup reverse-geocoding error:', error);
-    }
+    // The Customer app already resolved the pickup coordinates.
+    const pickupAddress = from.trim();
 
     // A pending trip is deliberately not discoverable by drivers.
     const { data: pendingTrip, error: insertError } = await admin
