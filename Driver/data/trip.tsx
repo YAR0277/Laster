@@ -1,4 +1,9 @@
 import {
+  getAppMessage,
+  mapTripRow,
+  MESSAGE_CODES,
+} from '@laster/common';
+import {
   createContext,
   ReactNode,
   useCallback,
@@ -8,8 +13,6 @@ import {
   useState
 } from 'react';
 import { Alert } from 'react-native';
-
-import { mapTripRow } from '@laster/common';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth';
 import { useDriver } from './driverProvider';
@@ -79,11 +82,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
         )
       )
     ) {
-      Alert.alert(
-        'Trip Completed',
-        'Please go to Payouts to review your payout options.',
-        [{ text: 'OK' }]
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_TRIP_COMPLETED_PAYOUT_INFO);
+      Alert.alert(appMessage.title,appMessage.message,[{ text: 'OK' }]);
     }
 
     previousTrips.current = updatedTrips;

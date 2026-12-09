@@ -376,5 +376,41 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   'TRP-086': {
     title: 'Choose a Location',
     message: 'Search for an address or tap the map first.',
-  },             
+  },
+  'TRP-087': {
+    title: 'Choose a Location',
+    message: 'Search for an address or tap the map first.',
+  },
+  'TRP-088': {
+    title: 'Invalid Radius',
+    message: 'Enter a radius greater than zero miles.',
+  },
+  'TRP-089': {
+    title: 'Settings Saved',
+    message: '',
+  },
+  'TRP-090': {
+    title: 'Save Error',
+    message: 'Could not save your trip search radius. Please try again.',
+  },
+  'TRP-091': {
+    title: 'Payouts',
+    message: 'Unable to load payout information. Please try again.',
+  },
+  'TRP-092': {
+    title: 'Confirm instant payout',
+    message: 'Request this instant payout?',
+  },
+  'TRP-093': {
+    title: 'Payout requested',
+    message: 'Your instant payout request was submitted.',
+  },
+  'TRP-094': {
+    title: 'Instant payout',
+    message: 'Unable to submit your payout request. Please try again.',
+  },
+  'TRP-095': {
+    title: 'Trip Completed',
+    message: 'Please go to Payouts to review your payout options.',
+  },
 };

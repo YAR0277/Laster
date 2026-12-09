@@ -1,4 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {
+  getAppMessage,
+  MESSAGE_CODES,
+} from '@laster/common';
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
 import {
@@ -64,10 +68,8 @@ export default function SettingsScreen() {
     const value = Number(radius);
 
     if (!Number.isFinite(value) || value <= 0) {
-      Alert.alert(
-        'Invalid Radius',
-        'Enter a radius greater than zero miles.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_SETTINGS_INVALID_RADIUS);
+      Alert.alert(appMessage.title, appMessage.message);
       return;
     }
 
@@ -78,16 +80,13 @@ export default function SettingsScreen() {
 
       setRadius(String(value));
 
-      Alert.alert(
-        'Settings Saved',
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_SETTINGS_SAVED);
+      Alert.alert(appMessage.title);
     } catch (error) {
       console.error('Save trip search radius failed:', error);
 
-      Alert.alert(
-        'Save Error',
-        'Could not save your trip search radius. Please try again.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_SETTINGS_SAVE_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setSaving(false);
     }

@@ -1,4 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {
+  getAppMessage,
+  MESSAGE_CODES,
+} from '@laster/common';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -144,10 +148,8 @@ export default function PayoutsScreen() {
       );
     } catch (error) {
       console.error('Payout data loading error:', error);
-      Alert.alert(
-        'Payouts',
-        'Unable to load payout information. Please try again.'
-      );
+      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_LOAD_ERROR);
+      Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -182,13 +184,13 @@ export default function PayoutsScreen() {
     const fee = Math.round(transfer.transfer_amount * 0.01 * 100) / 100;
     const net = transfer.transfer_amount - fee;
 
-    Alert.alert(
-      'Confirm instant payout',
+    const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_CONFIRM_INSTANT);
+    Alert.alert(appMessage.title,
       `Trip ${transfer.display_trip_id ?? '—'}\n\n` +
         `Gross: $${transfer.transfer_amount.toFixed(2)}\n` +
         `Instant payout fee (1%): $${fee.toFixed(2)}\n` +
         `Instant payout amount: $${net.toFixed(2)}\n\n` +
-        'Request this instant payout?',
+        appMessage.message,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -221,18 +223,14 @@ export default function PayoutsScreen() {
                 return updated;
               });
 
-              Alert.alert(
-                'Payout requested',
-                'Your instant payout request was submitted.'
-              );
+              const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_REQUESTED);
+              Alert.alert(appMessage.title, appMessage.message);
 
               await loadPayoutData();
             } catch (error) {
               console.error('Instant payout error:', error);
-              Alert.alert(
-                'Instant payout',
-                'Unable to submit your payout request. Please try again.'
-              );
+              const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_PAYOUT_REQUEST_ERROR);
+              Alert.alert(appMessage.title, appMessage.message);
             } finally {
             }
           },
