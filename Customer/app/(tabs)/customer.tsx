@@ -762,6 +762,7 @@ export default function RenterScreen() {
 
     if (
       !pickupAddress ||
+      pickupAddressError !== null ||
       resolvingPickupAddress ||
       refreshingPickupLocation ||
       calculatingRoute ||
@@ -1377,10 +1378,10 @@ export default function RenterScreen() {
           <Pressable
             style={[
               customerStyles.button,
-              (requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation) && { opacity: 0.6 },
+              (requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation || pickupAddressError !== null) && { opacity: 0.6 },
             ]}
             onPress={requestTrip}
-            disabled={requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation}
+            disabled={requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation || pickupAddressError !== null}
           >
             <Text style={customerStyles.buttonText}>
               {resolvingDestination
