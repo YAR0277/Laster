@@ -607,11 +607,8 @@ export default function RenterScreen() {
   const resolveDestination = async (): Promise<Coordinates | null> => {
     const address = to.trim();
 
-    if (routeConnectionFailedThisSession) {
-      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT);
-      Alert.alert(appMessage.title, appMessage.message);
-      return null;
-    }
+    // An explicit destination search is the customer's retry after a connection timeout.
+    routeConnectionFailedThisSession = false;
 
     if (!address) {
       const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_DESTINATION_REQUIRED);
