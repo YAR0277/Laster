@@ -310,6 +310,9 @@ export default function RenterScreen() {
           LOCATION_MOVEMENT_THRESHOLD_METERS
       ) {
         originLocationRef.current = nextLocation;
+        setRouteDistance(null);
+        setRouteFare(null);
+        setCalculatingRoute(true);
         setOriginLocation(nextLocation);
       }
     };
@@ -734,6 +737,18 @@ export default function RenterScreen() {
       calculatingRoute ||
       routeDistance === null ||
       routeFare === null
+    ) {
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
+      Alert.alert(message.title, message.message);
+      return;
+    }
+
+    // Refuse submission if a new GPS fix arrived before React rendered its route update.
+    const latestPickupLocation = originLocationRef.current;
+    if (
+      !latestPickupLocation ||
+      distanceBetweenCoordinates(originLocation, latestPickupLocation) >=
+        LOCATION_MOVEMENT_THRESHOLD_METERS
     ) {
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
       Alert.alert(message.title, message.message);
