@@ -81,10 +81,15 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Valid pickup and destination coordinates are required.' }, 400);
     }
 
+    const pickupLatitude = fromLatitude as number;
+    const pickupLongitude = fromLongitude as number;
+    const destinationLatitude = toLatitude as number;
+    const destinationLongitude = toLongitude as number;
+
     // Calculate the route before submission. request-trip validates the signed quote
     // and does not make a second OSRM request.
     const coordinates =
-      `${fromLongitude},${fromLatitude};${toLongitude},${toLatitude}`;
+      `${pickupLongitude},${pickupLatitude};${destinationLongitude},${destinationLatitude}`;
 
     const osrmUrl =
       `https://router.project-osrm.org/route/v1/driving/${coordinates}` +
@@ -116,10 +121,10 @@ Deno.serve(async (req) => {
     const quoteToken = await createRouteQuoteToken(
       {
         customerId: user.id,
-        fromLatitude,
-        fromLongitude,
-        toLatitude,
-        toLongitude,
+        fromLatitude: pickupLatitude,
+        fromLongitude: pickupLongitude,
+        toLatitude: destinationLatitude,
+        toLongitude: destinationLongitude,
         miles,
         fare,
         expiresAt,
