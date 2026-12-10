@@ -1,12 +1,12 @@
 import * as Location from 'expo-location';
 
 import type {
-    Coordinates,
+    LocatedCoordinates,
     LocationProvider,
 } from './types';
 
 export const nativeLocationProvider: LocationProvider = {
-  async getCurrentLocationLatLon(): Promise<Coordinates> {
+  async getCurrentLocationLatLon(): Promise<LocatedCoordinates> {
     const { status } = await Location.requestForegroundPermissionsAsync();
 
     if (status !== 'granted') {
@@ -20,6 +20,7 @@ export const nativeLocationProvider: LocationProvider = {
     return {
       latitude: location.coords.latitude,
       longitude: location.coords.longitude,
+      timestamp: location.timestamp,
     };
   },
 };
