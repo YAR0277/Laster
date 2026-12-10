@@ -3,6 +3,10 @@ export type Coordinates = {
   longitude: number;
 };
 
+export type LocatedCoordinates = Coordinates & {
+  timestamp: number;
+};
+
 export type GeocodingResult = {
   coordinates: Coordinates;
   formattedAddress: string;
@@ -15,7 +19,7 @@ export type RouteInfo = {
 
 // Gets the device's current GPS position.
 export interface LocationProvider {
-  getCurrentLocationLatLon(): Promise<Coordinates>;
+  getCurrentLocationLatLon(): Promise<LocatedCoordinates>;
 }
 
 // Handles address lookup and road routing.
