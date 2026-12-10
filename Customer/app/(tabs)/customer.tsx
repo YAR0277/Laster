@@ -323,7 +323,13 @@ export default function RenterScreen() {
       try {
         const permission = await Location.getForegroundPermissionsAsync();
 
-        if (permission.status !== 'granted' || cancelled) {
+        if (cancelled) return;
+
+        if (permission.status !== 'granted') {
+          setPickupAddress(null);
+          setPickupAddressError(
+            'Location permission is required to verify the pickup location.'
+          );
           return;
         }
 
@@ -374,6 +380,10 @@ export default function RenterScreen() {
       } catch (error) {
         if (!cancelled) {
           console.warn('Could not watch pickup location:', error);
+          setPickupAddress(null);
+          setPickupAddressError(
+            'Unable to monitor the pickup location. Please search for the destination again.'
+          );
         }
       }
     };
