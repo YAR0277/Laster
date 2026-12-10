@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { calculateFare } from '../common/fare.ts';
+import { createRouteQuoteToken } from '../common/routeQuote.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,6 +16,18 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+function validCoordinates(
+  latitude: unknown,
+  longitude: unknown,
+): latitude is number {
+  return typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    latitude >= -90 && latitude <= 90 &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 && longitude <= 180;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -27,9 +40,10 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return jsonResponse({ error: 'Fare service is not configured.' }, 500);
+    if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+      return jsonResponse({ error: 'Route and fare service is not configured.' }, 500);
     }
 
     const authorization = req.headers.get('Authorization');
@@ -53,25 +67,73 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const miles = body?.miles;
+    const {
+      fromLatitude,
+      fromLongitude,
+      toLatitude,
+      toLongitude,
+    } = body ?? {};
 
     if (
-      typeof miles !== 'number' ||
-      !Number.isFinite(miles) ||
-      miles < 0
+      !validCoordinates(fromLatitude, fromLongitude) ||
+      !validCoordinates(toLatitude, toLongitude)
     ) {
-      return jsonResponse({ error: 'A valid trip distance is required.' }, 400);
+      return jsonResponse({ error: 'Valid pickup and destination coordinates are required.' }, 400);
     }
 
-    const fare = calculateFare(miles);
+    // Calculate the route before submission. request-trip validates the signed quote
+    // and does not make a second OSRM request.
+    const coordinates =
+      `${fromLongitude},${fromLatitude};${toLongitude},${toLatitude}`;
 
-    return jsonResponse({ fare }, 200);
+    const osrmUrl =
+      `https://router.project-osrm.org/route/v1/driving/${coordinates}` +
+      '?overview=false&steps=false';
+
+    const routeResponse = await fetch(osrmUrl);
+
+    if (!routeResponse.ok) {
+      console.error('OSRM route request failed:', routeResponse.status);
+      return jsonResponse({ error: 'Could not calculate the driving route.' }, 502);
+    }
+
+    const routeData = await routeResponse.json();
+    const route = routeData.routes?.[0];
+
+    if (
+      routeData.code !== 'Ok' ||
+      !route ||
+      typeof route.distance !== 'number' ||
+      !Number.isFinite(route.distance)
+    ) {
+      return jsonResponse({ error: 'No valid driving route was found.' }, 400);
+    }
+
+    const miles = route.distance / 1609.344;
+    const fare = calculateFare(miles);
+    const expiresAt = Date.now() + 30 * 60 * 1000;
+
+    const quoteToken = await createRouteQuoteToken(
+      {
+        customerId: user.id,
+        fromLatitude,
+        fromLongitude,
+        toLatitude,
+        toLongitude,
+        miles,
+        fare,
+        expiresAt,
+      },
+      serviceRoleKey,
+    );
+
+    return jsonResponse({ miles, fare, quoteToken }, 200);
   } catch (error) {
     console.error(
       'Calculate-fare error:',
       error instanceof Error ? error.message : error,
     );
 
-    return jsonResponse({ error: 'Could not calculate the trip fare.' }, 500);
+    return jsonResponse({ error: 'Could not calculate the trip route and fare.' }, 500);
   }
 });
