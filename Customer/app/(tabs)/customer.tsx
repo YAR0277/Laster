@@ -104,6 +104,7 @@ export default function RenterScreen() {
   const [abortingTrip, setAbortingTrip] = useState(false);
   const [routeDistance, setRouteDistance] = useState<number | null>(null);
   const [routeFare, setRouteFare] = useState<number | null>(null);
+  const [routeQuoteToken, setRouteQuoteToken] = useState<string | null>(null);
   const [calculatingRoute, setCalculatingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
@@ -137,6 +138,9 @@ export default function RenterScreen() {
 
     if (!originLocation || !toLocation) {
       setCalculatingRoute(false);
+      setRouteDistance(null);
+      setRouteFare(null);
+      setRouteQuoteToken(null);
       setRouteError(null);
       return;
     }
@@ -188,44 +192,38 @@ export default function RenterScreen() {
       setCalculatingRoute(true);
       setRouteDistance(null);
       setRouteFare(null);
+      setRouteQuoteToken(null);
       setRouteError(null);
 
       try {
-        // Calculate driving distance (15-second timeout).
-        const route = await runWithTimeout((signal) =>
-          osmMappingProvider.calcRouteDistance(
-            originLocation,
-            toLocation,
-            signal
-          )
-        );
-
-        if (cancelled) return;
-
-        if (!route) {
-          setRouteError('Route not found.');
-          return;
-        }
-
-        const miles = route.distanceMeters / 1609.344;
-        setRouteDistance(miles);
-
-        // Calculate estimated fare (15-second timeout).
-        const { data: fareResult, error: fareError } =
+        // Get the authoritative route, fare, and signed quote before submission.
+        const { data: quoteResult, error: quoteError } =
           await runWithTimeout((signal) =>
             supabase.functions.invoke('calculate-fare', {
-              body: { miles },
+              body: {
+                fromLatitude: originLocation.latitude,
+                fromLongitude: originLocation.longitude,
+                toLatitude: toLocation.latitude,
+                toLongitude: toLocation.longitude,
+              },
               signal,
             })
           );
 
         if (cancelled) return;
 
-        if (fareError || typeof fareResult?.fare !== 'number') {
-          throw new Error('Fare calculation failed.');
+        if (
+          quoteError ||
+          typeof quoteResult?.miles !== 'number' ||
+          typeof quoteResult?.fare !== 'number' ||
+          typeof quoteResult?.quoteToken !== 'string'
+        ) {
+          throw new Error('Route and fare calculation failed.');
         }
 
-        setRouteFare(fareResult.fare);
+        setRouteDistance(quoteResult.miles);
+        setRouteFare(quoteResult.fare);
+        setRouteQuoteToken(quoteResult.quoteToken);
 
       } catch (error) {
         if (cancelled) return;
@@ -768,7 +766,8 @@ export default function RenterScreen() {
       refreshingPickupLocation ||
       calculatingRoute ||
       routeDistance === null ||
-      routeFare === null
+      routeFare === null ||
+      routeQuoteToken === null
     ) {
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
       Alert.alert(message.title, message.message);
@@ -793,6 +792,7 @@ export default function RenterScreen() {
     const pickup = pickupAddress;
     const miles = routeDistance;
     const displayedFare = routeFare;
+    const signedRouteQuote = routeQuoteToken;
 
     setRequestingTrip(true);
 
@@ -844,6 +844,7 @@ export default function RenterScreen() {
             toLongitude: destinationCoordinates.longitude,
             miles,
             displayedFare,
+            routeQuoteToken: signedRouteQuote,
           },
         },
       );
@@ -991,6 +992,7 @@ export default function RenterScreen() {
     setToLocation(null);
     setRouteFare(null);
     setRouteDistance(null);
+    setRouteQuoteToken(null);
     setCargo('');
     setCargoPhoto(null);
     setRating(null);
