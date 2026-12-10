@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
     const {
       from, to, cargo, cargoPhoto, firstName, phone,
       fromLatitude, fromLongitude, toLatitude, toLongitude,
+      miles, displayedFare,
     } = body ?? {};
 
     if (
@@ -149,40 +150,28 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Please save a payment card before requesting a trip.' }, 409);
     }
 
-    // Calculate the authoritative driving distance using OSRM.
-    const coordinates =
-      `${fromLongitude},${fromLatitude};${toLongitude},${toLatitude}`;
-
-    const osrmUrl =
-      `https://router.project-osrm.org/route/v1/driving/${coordinates}` +
-      '?overview=false&steps=false';
-
-    const routeResponse = await fetch(osrmUrl);
-    if (!routeResponse.ok) {
-      console.error('OSRM route request failed:', routeResponse.status);
-      return jsonResponse(
-        { error: 'Could not calculate the driving route.' },
-        502,
-      );
-    }
-
-    const routeData = await routeResponse.json();
-    const route = routeData.routes?.[0];
-
+    // Use the route distance already calculated and displayed by the Customer app.
+    // Recalculate the fare with the shared server formula and reject stale/mismatched quotes.
     if (
-      routeData.code !== 'Ok' ||
-      !route ||
-      typeof route.distance !== 'number' ||
-      !Number.isFinite(route.distance)
+      typeof miles !== 'number' ||
+      !Number.isFinite(miles) ||
+      miles < 0 ||
+      typeof displayedFare !== 'number' ||
+      !Number.isFinite(displayedFare) ||
+      displayedFare < 0
     ) {
+      return jsonResponse({ error: 'A valid calculated route and fare are required.' }, 400);
+    }
+
+    const fare = calculateFare(miles);
+
+    if (Math.round(displayedFare * 100) !== Math.round(fare * 100)) {
       return jsonResponse(
-        { error: 'No valid driving route was found.' },
-        400,
+        { error: 'The displayed fare no longer matches the calculated route. Please recalculate the fare.' },
+        409,
       );
     }
 
-    const miles = route.distance / 1609.344;
-    const fare = calculateFare(miles);
     const amountMinor = Math.round(fare * 100);
 
     const { data: setting, error: settingError } = await admin
