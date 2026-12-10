@@ -7,6 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
+import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -31,11 +32,35 @@ import { useCustomer } from '../../data/customer';
 import { Trip, useTrip } from '../../data/trip';
 import { nativeLocationProvider } from '../../lib/location/nativeLocationProvider';
 import { osmMappingProvider } from '../../lib/location/osmMappingProvider';
-import type { Coordinates } from '../../lib/location/types';
+import type { Coordinates, LocatedCoordinates } from '../../lib/location/types';
 import { logCustomerEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
+const LOCATION_MAX_AGE_MS = 30_000;
+const LOCATION_MOVEMENT_THRESHOLD_METERS = 25;
+
+function distanceBetweenCoordinates(
+  first: Coordinates,
+  second: Coordinates
+): number {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDelta = toRadians(second.latitude - first.latitude);
+  const longitudeDelta = toRadians(second.longitude - first.longitude);
+  const firstLatitude = toRadians(first.latitude);
+  const secondLatitude = toRadians(second.latitude);
+
+  const haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(firstLatitude) *
+      Math.cos(secondLatitude) *
+      Math.sin(longitudeDelta / 2) ** 2;
+
+  return 6_371_000 * 2 * Math.atan2(
+    Math.sqrt(haversine),
+    Math.sqrt(1 - haversine)
+  );
+}
 
 const ROUTE_CONNECTION_TIMEOUT_MESSAGE =
   getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT).message;
@@ -66,7 +91,11 @@ export default function RenterScreen() {
 
   const [rating, setRating] = useState<number | null>(null);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
-  const [originLocation, setOriginLocation] = useState<Coordinates | null>(null);
+  const [originLocation, setOriginLocation] = useState<LocatedCoordinates | null>(null);
+  const originLocationRef = useRef<LocatedCoordinates | null>(null);
+  const [pickupAddress, setPickupAddress] = useState<string | null>(null);
+  const [resolvingPickupAddress, setResolvingPickupAddress] = useState(false);
+  const [pickupAddressError, setPickupAddressError] = useState<string | null>(null);
   const [toLocation, setToLocation] = useState<Coordinates | null>(null);
   const [resolvingDestination, setResolvingDestination] = useState(false);
   const [requestingTrip, setRequestingTrip] = useState(false);
@@ -88,6 +117,10 @@ export default function RenterScreen() {
 
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    originLocationRef.current = originLocation;
+  }, [originLocation]);
 
   useEffect(() => {
     if (!appIsActive || currentTripID !== null) {
@@ -233,6 +266,7 @@ export default function RenterScreen() {
           await nativeLocationProvider.getCurrentLocationLatLon();
 
         if (!cancelled) {
+          originLocationRef.current = coordinates;
           setOriginLocation(coordinates);
         }
       } catch (error) {
@@ -251,6 +285,133 @@ export default function RenterScreen() {
       cancelled = true;
     };
   }, [supabaseAuthUser, customer]);
+
+  // Watch for meaningful pickup movement only while a destination is located.
+  // Small GPS changes do not trigger another route or fare calculation.
+  useEffect(() => {
+    if (
+      !appIsActive ||
+      currentTripID !== null ||
+      !toLocation ||
+      requestingTrip
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let subscription: Location.LocationSubscription | null = null;
+
+    const acceptLocationIfMoved = (nextLocation: LocatedCoordinates) => {
+      const currentLocation = originLocationRef.current;
+
+      if (
+        !currentLocation ||
+        distanceBetweenCoordinates(currentLocation, nextLocation) >=
+          LOCATION_MOVEMENT_THRESHOLD_METERS
+      ) {
+        originLocationRef.current = nextLocation;
+        setOriginLocation(nextLocation);
+      }
+    };
+
+    const startWatching = async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+
+        if (permission.status !== 'granted' || cancelled) {
+          return;
+        }
+
+        // Refresh once when the destination becomes active or the app resumes.
+        const latestLocation =
+          await nativeLocationProvider.getCurrentLocationLatLon();
+
+        if (cancelled) return;
+
+        acceptLocationIfMoved(latestLocation);
+
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            distanceInterval: LOCATION_MOVEMENT_THRESHOLD_METERS,
+          },
+          (location) => {
+            acceptLocationIfMoved({
+              latitude: location.coords.latitude,
+              longitude: location.coords.longitude,
+              timestamp: location.timestamp,
+            });
+          }
+        );
+
+        if (cancelled) {
+          subscription.remove();
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('Could not watch pickup location:', error);
+        }
+      }
+    };
+
+    void startWatching();
+
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
+  }, [appIsActive, currentTripID, toLocation, requestingTrip]);
+
+  // Keep the pickup address aligned with the latest accepted GPS fix.
+  useEffect(() => {
+    if (
+      !appIsActive ||
+      currentTripID !== null ||
+      !originLocation ||
+      !toLocation
+    ) {
+      setPickupAddress(null);
+      setResolvingPickupAddress(false);
+      setPickupAddressError(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    setPickupAddress(null);
+    setResolvingPickupAddress(true);
+    setPickupAddressError(null);
+
+    const resolvePickupAddress = async () => {
+      try {
+        const address =
+          await osmMappingProvider.doReverseGeocode(originLocation);
+
+        if (cancelled) return;
+
+        if (!address) {
+          throw new Error('Could not determine the pickup address.');
+        }
+
+        setPickupAddress(address);
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('Could not resolve pickup address:', error);
+          setPickupAddressError('Unable to determine the pickup address.');
+        }
+      } finally {
+        if (!cancelled) {
+          setResolvingPickupAddress(false);
+        }
+      }
+    };
+
+    void resolvePickupAddress();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [originLocation, toLocation, currentTripID, appIsActive]);
 
   useEffect(() => {
     let cancelled = false;
@@ -437,6 +598,27 @@ export default function RenterScreen() {
         return null;
       }
 
+      const latestPickupLocation = originLocationRef.current;
+
+      if (
+        !latestPickupLocation ||
+        Date.now() - latestPickupLocation.timestamp >= LOCATION_MAX_AGE_MS
+      ) {
+        try {
+          const freshLocation =
+            await nativeLocationProvider.getCurrentLocationLatLon();
+          originLocationRef.current = freshLocation;
+          setOriginLocation(freshLocation);
+        } catch (locationError) {
+          console.warn('Could not refresh pickup location:', locationError);
+          const appMessage = getAppMessage(
+            MESSAGE_CODES.CUSTOMER_PICKUP_LOCATION_REQUIRED
+          );
+          Alert.alert(appMessage.title, appMessage.message);
+          return null;
+        }
+      }
+
       setTo(result.formattedAddress);
       setToLocation(result.coordinates);
       logCustomerEvent('info', 'destination_search');
@@ -546,17 +728,28 @@ export default function RenterScreen() {
       return;
     }
 
+    if (
+      !pickupAddress ||
+      resolvingPickupAddress ||
+      calculatingRoute ||
+      routeDistance === null ||
+      routeFare === null
+    ) {
+      const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
+      Alert.alert(message.title, message.message);
+      return;
+    }
+
+    // Freeze the exact route and fare currently displayed before any uploads.
+    const pickupCoordinates = originLocation;
+    const destinationCoordinates = toLocation;
+    const pickup = pickupAddress;
+    const miles = routeDistance;
+    const displayedFare = routeFare;
+
     setRequestingTrip(true);
 
     try {
-      const destinationCoordinates = toLocation;
-
-      // Verify that the route and fare have been calculated.
-      if (routeDistance === null || routeFare === null) {
-        const message = getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_NOT_READY);
-        Alert.alert(message.title, message.message);        
-        return;
-      }
 
       let cargoPhotoUrl = '';
 
@@ -587,30 +780,23 @@ export default function RenterScreen() {
         cargoPhotoUrl = data.publicUrl;
       }
 
-      const pickupAddress = await osmMappingProvider.doReverseGeocode({
-        latitude: originLocation.latitude,
-        longitude: originLocation.longitude,
-      });
-
-      if (!pickupAddress) {
-        throw new Error('Could not determine the pickup address.');
-      }
-
       const { data: result, error } = await supabase.functions.invoke(
         'request-trip',
         {
           body: {
-            from: pickupAddress,
+            from: pickup,
             to,
             cargo,
             cargoPhoto: cargoPhotoUrl,
             firstName,
             phone,
             payment,
-            fromLatitude: originLocation.latitude,
-            fromLongitude: originLocation.longitude,
+            fromLatitude: pickupCoordinates.latitude,
+            fromLongitude: pickupCoordinates.longitude,
             toLatitude: destinationCoordinates.latitude,
             toLongitude: destinationCoordinates.longitude,
+            miles,
+            displayedFare,
           },
         },
       );
@@ -1073,6 +1259,12 @@ export default function RenterScreen() {
           </Text>
         )}
 
+        {pickupAddressError && (
+          <Text style={{ color: '#FF7777' }}>
+            {pickupAddressError}
+          </Text>
+        )}
+
         {/* Abort Trip */}
         {status === 'Requested' && (
           <>
@@ -1136,17 +1328,19 @@ export default function RenterScreen() {
           <Pressable
             style={[
               customerStyles.button,
-              (requestingTrip || resolvingDestination) && { opacity: 0.6 },
+              (requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress) && { opacity: 0.6 },
             ]}
             onPress={requestTrip}
-            disabled={requestingTrip || resolvingDestination}
+            disabled={requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress}
           >
             <Text style={customerStyles.buttonText}>
               {resolvingDestination
                 ? 'Locating Destination...'
-                : requestingTrip
-                  ? 'Requesting Trip...'
-                  : 'Request Trip'}
+                : calculatingRoute || resolvingPickupAddress
+                  ? 'Calculating Route...'
+                  : requestingTrip
+                    ? 'Requesting Trip...'
+                    : 'Request Trip'}
             </Text>
 
             <MaterialCommunityIcons
