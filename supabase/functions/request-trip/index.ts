@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { calculateFare } from '../common/fare.ts';
+import { verifyRouteQuoteToken } from '../common/routeQuote.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
     const {
       from, to, cargo, cargoPhoto, firstName, phone,
       fromLatitude, fromLongitude, toLatitude, toLongitude,
-      miles, displayedFare,
+      miles, displayedFare, routeQuoteToken,
     } = body ?? {};
 
     if (
@@ -150,26 +151,35 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Please save a payment card before requesting a trip.' }, 409);
     }
 
-    // Use the route distance already calculated and displayed by the Customer app.
-    // Recalculate the fare with the shared server formula and reject stale/mismatched quotes.
-    if (
-      typeof miles !== 'number' ||
-      !Number.isFinite(miles) ||
-      miles < 0 ||
-      typeof displayedFare !== 'number' ||
-      !Number.isFinite(displayedFare) ||
-      displayedFare < 0
-    ) {
-      return jsonResponse({ error: 'A valid calculated route and fare are required.' }, 400);
+    // Validate the signed quote created by calculate-fare before the customer submits.
+    // This preserves server-authoritative routing without making a second OSRM request.
+    if (typeof routeQuoteToken !== 'string') {
+      return jsonResponse({ error: 'A valid route quote is required. Please recalculate the route.' }, 409);
     }
 
-    const fare = calculateFare(miles);
+    const routeQuote = await verifyRouteQuoteToken(routeQuoteToken, serviceRoleKey);
 
-    if (Math.round(displayedFare * 100) !== Math.round(fare * 100)) {
+    if (
+      !routeQuote ||
+      routeQuote.customerId !== user.id ||
+      routeQuote.expiresAt <= Date.now() ||
+      routeQuote.fromLatitude !== fromLatitude ||
+      routeQuote.fromLongitude !== fromLongitude ||
+      routeQuote.toLatitude !== toLatitude ||
+      routeQuote.toLongitude !== toLongitude ||
+      routeQuote.miles !== miles ||
+      routeQuote.fare !== displayedFare
+    ) {
       return jsonResponse(
-        { error: 'The displayed fare no longer matches the calculated route. Please recalculate the fare.' },
+        { error: 'The route quote is invalid or has expired. Please recalculate the route.' },
         409,
       );
+    }
+
+    const fare = calculateFare(routeQuote.miles);
+
+    if (Math.round(routeQuote.fare * 100) !== Math.round(fare * 100)) {
+      return jsonResponse({ error: 'The route quote no longer matches current pricing. Please recalculate the route.' }, 409);
     }
 
     const amountMinor = Math.round(fare * 100);
@@ -219,7 +229,7 @@ Deno.serve(async (req) => {
         cargo_photo: typeof cargoPhoto === 'string' ? cargoPhoto : '',
         phone: phone.trim(),
         payment: customer.payment || 'Saved card',
-        distance: miles,
+        distance: routeQuote.miles,
         distance_to_arrival: null,
         fare,
         payout,
