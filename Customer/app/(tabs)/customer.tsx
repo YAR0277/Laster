@@ -95,6 +95,7 @@ export default function RenterScreen() {
   const originLocationRef = useRef<LocatedCoordinates | null>(null);
   const [pickupAddress, setPickupAddress] = useState<string | null>(null);
   const [resolvingPickupAddress, setResolvingPickupAddress] = useState(false);
+  const [refreshingPickupLocation, setRefreshingPickupLocation] = useState(false);
   const [pickupAddressError, setPickupAddressError] = useState<string | null>(null);
   const [toLocation, setToLocation] = useState<Coordinates | null>(null);
   const [resolvingDestination, setResolvingDestination] = useState(false);
@@ -295,6 +296,7 @@ export default function RenterScreen() {
       !toLocation ||
       requestingTrip
     ) {
+      setRefreshingPickupLocation(false);
       return;
     }
 
@@ -326,12 +328,30 @@ export default function RenterScreen() {
         }
 
         // Refresh once when the destination becomes active or the app resumes.
-        const latestLocation =
-          await nativeLocationProvider.getCurrentLocationLatLon();
+        setRefreshingPickupLocation(true);
+        try {
+          const latestLocation =
+            await nativeLocationProvider.getCurrentLocationLatLon();
+
+          if (cancelled) return;
+
+          setPickupAddressError(null);
+          acceptLocationIfMoved(latestLocation);
+        } catch (locationError) {
+          if (!cancelled) {
+            console.warn('Could not refresh pickup location:', locationError);
+            setPickupAddress(null);
+            setPickupAddressError(
+              'Unable to verify the pickup location. Please search for the destination again.'
+            );
+          }
+        } finally {
+          if (!cancelled) {
+            setRefreshingPickupLocation(false);
+          }
+        }
 
         if (cancelled) return;
-
-        acceptLocationIfMoved(latestLocation);
 
         subscription = await Location.watchPositionAsync(
           {
@@ -339,6 +359,7 @@ export default function RenterScreen() {
             distanceInterval: LOCATION_MOVEMENT_THRESHOLD_METERS,
           },
           (location) => {
+            setPickupAddressError(null);
             acceptLocationIfMoved({
               latitude: location.coords.latitude,
               longitude: location.coords.longitude,
@@ -734,6 +755,7 @@ export default function RenterScreen() {
     if (
       !pickupAddress ||
       resolvingPickupAddress ||
+      refreshingPickupLocation ||
       calculatingRoute ||
       routeDistance === null ||
       routeFare === null
@@ -1343,19 +1365,21 @@ export default function RenterScreen() {
           <Pressable
             style={[
               customerStyles.button,
-              (requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress) && { opacity: 0.6 },
+              (requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation) && { opacity: 0.6 },
             ]}
             onPress={requestTrip}
-            disabled={requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress}
+            disabled={requestingTrip || resolvingDestination || calculatingRoute || resolvingPickupAddress || refreshingPickupLocation}
           >
             <Text style={customerStyles.buttonText}>
               {resolvingDestination
                 ? 'Locating Destination...'
-                : calculatingRoute || resolvingPickupAddress
-                  ? 'Calculating Route...'
-                  : requestingTrip
-                    ? 'Requesting Trip...'
-                    : 'Request Trip'}
+                : refreshingPickupLocation
+                  ? 'Updating Pickup...'
+                  : calculatingRoute || resolvingPickupAddress
+                    ? 'Calculating Route...'
+                    : requestingTrip
+                      ? 'Requesting Trip...'
+                      : 'Request Trip'}
             </Text>
 
             <MaterialCommunityIcons
