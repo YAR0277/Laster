@@ -57,7 +57,8 @@ export default function DriverScreen() {
   const router = useRouter();
   const [acceptingTripID, setAcceptingTripID] = useState<string | null>(null);
   const [arrivingTripID, setArrivingTripID] = useState<string | null>(null);
-  const [withinArrivalRange, setWithinArrivalRange] = useState(false);
+  const [withinPickupRange, setWithinPickupRange] = useState(false);
+  const [withinDestinationRange, setWithinDestinationRange] = useState(false);  
   const [abortingTripID, setAbortingTripID] = useState<string | null>(null);
   const [pickupLocations, setPickupLocations] = 
     useState<Record<string, { latitude: number; longitude: number }>>({});
@@ -67,8 +68,10 @@ export default function DriverScreen() {
   const hasAccount = !driverLoading && driver !== null;
   const accountStatusApproved = driver?.accountStatus === true;
 
-  const activeAcceptedTrip = trips.find(
-    (trip) => trip.status === 'Accepted'
+  const activeTrip = trips.find(
+    (trip) =>
+      trip.status === 'Accepted' ||
+      trip.status === 'ArrivedAtPickup'
   );
 
   // Load pickup coordinates for Requested and active trips.
@@ -77,7 +80,8 @@ export default function DriverScreen() {
       (trip) =>
         trip.status === 'Requested' ||
         trip.status === 'Accepted' ||
-        trip.status === 'Arrived'
+        trip.status === 'ArrivedAtPickup' ||
+        trip.status === 'ArrivedAtDestination'
     )
     .map((trip) => trip.tripID);
 
@@ -86,7 +90,8 @@ export default function DriverScreen() {
   const hasAcceptedTrip = trips.some(
     (trip) =>
       trip.status === 'Accepted' ||
-      trip.status === 'Arrived'
+      trip.status === 'ArrivedAtPickup' ||
+      trip.status === 'ArrivedAtDestination'
   );
 
   const openGoogleMapsNavigation = async (
@@ -170,30 +175,60 @@ export default function DriverScreen() {
 
   // Determine whether the driver is within 500 meters of the pickup.
   useEffect(() => {
-    if (!activeAcceptedTrip || !currentLocation) {
-      setWithinArrivalRange(false);
+    if (!activeTrip || !currentLocation || activeTrip.status !== 'Accepted') {
+      setWithinPickupRange(false);
       return;
     }
 
-    const pickup = pickupLocations[activeAcceptedTrip.tripID];
+    const pickup = pickupLocations[activeTrip.tripID];
 
     if (!pickup) {
-      setWithinArrivalRange(false);
+      setWithinPickupRange(false);
       return;
     }
 
-    const distance = distanceInMeters(
+    const distanceToPickupMeters = distanceInMeters(
       currentLocation.latitude,
       currentLocation.longitude,
       pickup.latitude,
       pickup.longitude
     );
 
-    setWithinArrivalRange(distance <= 500);
+    setWithinPickupRange(distanceToPickupMeters <= 500);
   }, [
-    activeAcceptedTrip?.tripID,
+    activeTrip?.tripID,
+    activeTrip?.status,
     currentLocation,
     pickupLocations,
+  ]);
+
+  // Determine whether the driver is within 500 meters of the destination.
+  useEffect(() => {
+    if (
+      !activeTrip ||
+      activeTrip.status !== 'ArrivedAtPickup' ||
+      !currentLocation ||
+      activeTrip.toLatitude == null ||
+      activeTrip.toLongitude == null
+    ) {
+      setWithinDestinationRange(false);
+      return;
+    }
+
+    const distanceToDestinationMeters = distanceInMeters(
+      currentLocation.latitude,
+      currentLocation.longitude,
+      activeTrip.toLatitude,
+      activeTrip.toLongitude
+    );
+
+    setWithinDestinationRange(distanceToDestinationMeters <= 500);
+  }, [
+    activeTrip?.tripID,
+    activeTrip?.status,
+    activeTrip?.toLatitude,
+    activeTrip?.toLongitude,
+    currentLocation,
   ]);
 
   // Calculate driving distance to each visible Requested trip once.
@@ -524,11 +559,19 @@ export default function DriverScreen() {
     }
   };
 
-  const arriveTrip = async (tripID: string) => {
+  const arriveTrip = async (
+    tripID: string,
+    expectedStatus: 'ArrivedAtPickup' | 'ArrivedAtDestination'
+  ) => {
+    const withinRange =
+      expectedStatus === 'ArrivedAtPickup'
+        ? withinPickupRange
+        : withinDestinationRange;
+
     if (
       !driver ||
       arrivingTripID !== null ||
-      !withinArrivalRange
+      !withinRange
     ) {
       return;
     }
@@ -536,8 +579,8 @@ export default function DriverScreen() {
     setArrivingTripID(tripID);
 
     try {
-      // Get a fresh location; the Edge Function checks the
-      // 500-meter arrival limit again using the pickup coordinates.
+      // Get a fresh location. The Edge Function independently
+      // verifies the 500-meter distance to the appropriate location.
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
@@ -553,8 +596,9 @@ export default function DriverScreen() {
         }
       );
 
-      if (error || data?.error || data?.status !== 'Arrived') {
+      if (error || data?.error || data?.status !== expectedStatus) {
         logDriverEvent('error', 'driver_arrival');
+
         let message =
           data?.error ??
           'Could not report your arrival. Please try again.';
@@ -579,6 +623,7 @@ export default function DriverScreen() {
             ? undefined
             : message
         );
+
         Alert.alert(appMessage.title, appMessage.message);
         return;
       }
@@ -586,21 +631,45 @@ export default function DriverScreen() {
       setTrips((currentTrips) =>
         currentTrips.map((trip) =>
           trip.tripID === tripID
-            ? { ...trip, status: 'Arrived' }
+            ? { ...trip, status: expectedStatus }
             : trip
         )
       );
 
-      setWithinArrivalRange(false);
+      setWithinPickupRange(false);
+      setWithinDestinationRange(false);
+
       logDriverEvent('info', 'driver_arrival');
     } catch (error) {
       logDriverEvent('error', 'driver_arrival');
-      const appMessage = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_UNEXPECTED_ERROR);
+
+      const appMessage = getAppMessage(
+        MESSAGE_CODES.TRIP_ARRIVAL_UNEXPECTED_ERROR
+      );
+
       Alert.alert(appMessage.title, appMessage.message);
     } finally {
       setArrivingTripID(null);
     }
   };
+
+  // Automatically report arrival when the driver enters
+  // the 500-meter destination range.
+  useEffect(() => {
+    if (
+      activeTrip?.status === 'ArrivedAtPickup' &&
+      withinDestinationRange
+    ) {
+      void arriveTrip(
+        activeTrip.tripID,
+        'ArrivedAtDestination'
+      );
+    }
+  }, [
+    activeTrip?.tripID,
+    activeTrip?.status,
+    withinDestinationRange,
+  ]);
 
   const abortTrip = async (tripID: string) => {
     if (!driver || abortingTripID !== null) return;
@@ -655,7 +724,8 @@ export default function DriverScreen() {
     if (hasAcceptedTrip) {
       return (
         trip.status === 'Accepted' ||
-        trip.status === 'Arrived'
+        trip.status === 'ArrivedAtPickup' ||
+        trip.status === 'ArrivedAtDestination'
       );
     }
 
@@ -842,10 +912,18 @@ export default function DriverScreen() {
 
             <Text style={driverStyles.tripText}>
               <Text style={driverStyles.status}>Status: </Text>
-              {trip.status}
+              {trip.status === 'ArrivedAtPickup'
+                ? 'Arrived at Pickup'
+                : trip.status === 'ArrivedAtDestination'
+                  ? 'Arrived at Destination'
+                  : trip.status}
             </Text>
 
-            {(trip.status === 'Accepted' || trip.status === 'Arrived') && (
+            {(
+              trip.status === 'Accepted' ||
+              trip.status === 'ArrivedAtPickup' ||
+              trip.status === 'ArrivedAtDestination'
+            ) && (
               <View style={driverStyles.sectionDivider} />
             )}
 
@@ -878,7 +956,10 @@ export default function DriverScreen() {
               </>
             )}
 
-            {trip.status === 'Arrived' && (
+            {(
+              trip.status === 'ArrivedAtPickup' ||
+              trip.status === 'ArrivedAtDestination'
+            ) && (
               <Pressable
                 style={driverStyles.navigationAction}
                 onPress={() => {
@@ -927,9 +1008,12 @@ export default function DriverScreen() {
             )}
 
             {/* Accepted Trip Actions */}
-            {trip.status === 'Accepted' && (
+            {(
+              trip.status === 'Accepted' ||
+              trip.status === 'ArrivedAtPickup'
+            ) && (
               <View style={{ marginTop: 12 }}>
-                {!withinArrivalRange ? (
+                {trip.status === 'ArrivedAtPickup' || !withinPickupRange ? (
                   <Pressable
                     style={[
                       driverStyles.abortButton,
@@ -953,7 +1037,7 @@ export default function DriverScreen() {
                       driverStyles.acceptButton,
                       arrivingTripID !== null && { opacity: 0.6 },
                     ]}
-                    onPress={() => arriveTrip(trip.tripID)}
+                    onPress={() => arriveTrip(trip.tripID, 'ArrivedAtPickup')}
                     disabled={arrivingTripID !== null}
                   >
                     <MaterialCommunityIcons
@@ -970,7 +1054,7 @@ export default function DriverScreen() {
             )}
 
             {/* Arrived Trip Payment Instructions */}
-            {trip.status === 'Arrived' && (
+            {trip.status === 'ArrivedAtDestination' && (
               <View style={{ gap: 8 }}>
                 <View style={driverStyles.sectionDivider}/>
 

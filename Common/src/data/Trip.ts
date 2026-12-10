@@ -2,7 +2,8 @@ export type TripStatus =
   | 'Not submitted'
   | 'Requested'
   | 'Accepted'
-  | 'Arrived'
+  | 'ArrivedAtPickup'
+  | 'ArrivedAtDestination'
   | 'Completed'
   | 'Aborted';
 

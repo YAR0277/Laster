@@ -122,7 +122,8 @@ Deno.serve(async (req) => {
     const { data: trip, error: tripError } = await admin
       .from('trips')
       .select(
-        'trip_id, driver_id, status, trip_from_lat, trip_from_lon',
+        'trip_id, driver_id, status, ' +
+        'trip_from_lat, trip_from_lon, trip_to_lat, trip_to_lon',
       )
       .eq('trip_id', tripID)
       .maybeSingle();
@@ -143,19 +144,31 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (trip.status !== 'Accepted') {
+    let targetLatitude: number | null;
+    let targetLongitude: number | null;
+    let newStatus: string;
+    let locationName: string;
+
+    if (trip.status === 'Accepted') {
+      targetLatitude = trip.trip_from_lat;
+      targetLongitude = trip.trip_from_lon;
+      newStatus = 'ArrivedAtPickup';
+      locationName = 'pickup';
+    } else if (trip.status === 'ArrivedAtPickup') {
+      targetLatitude = trip.trip_to_lat;
+      targetLongitude = trip.trip_to_lon;
+      newStatus = 'ArrivedAtDestination';
+      locationName = 'destination';
+    } else {
       return jsonResponse(
-        { error: 'This trip is no longer awaiting driver arrival.' },
+        { error: 'This trip is not awaiting an arrival update.' },
         409,
       );
     }
 
-    if (
-      trip.trip_from_lat == null ||
-      trip.trip_from_lon == null
-    ) {
+    if (targetLatitude == null || targetLongitude == null) {
       return jsonResponse(
-        { error: 'The pickup coordinates are missing.' },
+        { error: `The ${locationName} coordinates are missing.` },
         409,
       );
     }
@@ -163,27 +176,27 @@ Deno.serve(async (req) => {
     const distance = distanceInMeters(
       driverLatitude,
       driverLongitude,
-      Number(trip.trip_from_lat),
-      Number(trip.trip_from_lon),
+      Number(targetLatitude),
+      Number(targetLongitude),
     );
 
     if (distance > ARRIVAL_RADIUS_METERS) {
       return jsonResponse(
         {
-          error: 'You must be within 500 meters of the pickup location.',
+          error: `You must be within 500 meters of the ${locationName} location.`,
           distanceMeters: Math.round(distance),
         },
         409,
       );
     }
 
-    // Only the assigned driver can move this Accepted trip to Arrived.
+    // Only the assigned driver can advance the trip to its next arrival status.
     const { data: updated, error: updateError } = await admin
       .from('trips')
-      .update({ status: 'Arrived' })
+      .update({ status: newStatus })
       .eq('trip_id', tripID)
       .eq('driver_id', user.id)
-      .eq('status', 'Accepted')
+      .eq('status', trip.status)
       .select('trip_id, status')
       .maybeSingle();
 

@@ -77,7 +77,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
           (previousTrip) =>
             previousTrip.tripID === updatedTrip.tripID &&
             (previousTrip.status === 'Accepted' ||
-              previousTrip.status === 'Arrived') &&
+              (
+                previousTrip.status === 'ArrivedAtPickup' || 
+                previousTrip.status === 'ArrivedAtDestination')
+              ) &&
             updatedTrip.status === 'Completed'
         )
       )

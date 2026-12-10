@@ -155,13 +155,13 @@ Deno.serve(async (req) => {
 
     if (
       !alreadyCompleted &&
-      (trip.status !== 'Arrived' ||
+      (trip.status !== 'ArrivedAtDestination' ||
         trip.payment_status !== 'authorized')
     ) {
       return jsonResponse(
         {
           error:
-            'Only an arrived trip with an authorized payment can be completed.',
+            'Only a trip that has arrived at its destination with an authorized payment can be completed.',
         },
         409,
       );
@@ -248,7 +248,7 @@ Deno.serve(async (req) => {
           completed_at: completedAt,
         })
         .eq('trip_id', trip.trip_id)
-        .eq('status', 'Arrived')
+        .eq('status', 'ArrivedAtDestination')
         .eq('payment_status', 'authorized')
         .select('trip_id, status, payment_status')
         .maybeSingle();

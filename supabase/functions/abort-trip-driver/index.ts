@@ -58,7 +58,11 @@ Deno.serve(async (req) => {
     if (!trip) return jsonResponse({ error: 'Trip not found.' }, 404);
 
     const isAssignedDriver =
-      trip.driver_id === user.id && trip.status === 'Accepted';
+      trip.driver_id === user.id &&
+      (
+        trip.status === 'Accepted' ||
+        trip.status === 'ArrivedAtPickup'
+      );
 
     if (!isAssignedDriver) {
       return jsonResponse({
@@ -79,7 +83,7 @@ Deno.serve(async (req) => {
       })
       .eq('trip_id', trip.trip_id)
       .eq('driver_id', user.id)
-      .eq('status', 'Accepted')
+      .in('status', ['Accepted', 'ArrivedAtPickup'])
       .select('trip_id, status, payment_status')
       .maybeSingle();
 

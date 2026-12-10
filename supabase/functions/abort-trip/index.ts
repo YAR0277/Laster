@@ -95,7 +95,12 @@ Deno.serve(async (req) => {
 
     const alreadyAborted = trip.status === 'Aborted';
     const customerCanAbort = isCustomer && trip.status === 'Requested';
-    const driverCanAbort = isAssignedDriver && trip.status === 'Accepted';
+    const driverCanAbort =
+      isAssignedDriver &&
+      (
+        trip.status === 'Accepted' ||
+        trip.status === 'ArrivedAtPickup'
+      );
 
     if (!alreadyAborted && !customerCanAbort && !driverCanAbort) {
       return jsonResponse({ error: 'This trip cannot be aborted from its current status.' }, 409);

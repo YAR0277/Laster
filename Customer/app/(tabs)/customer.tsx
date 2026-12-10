@@ -315,7 +315,10 @@ export default function RenterScreen() {
         (trip) =>
           trip.status === 'Requested' ||
           trip.status === 'Accepted' ||
-          trip.status === 'Arrived'
+          (
+            trip.status === 'ArrivedAtPickup' ||
+            trip.status === 'ArrivedAtDestination'
+          )
       )
       .sort(
         (a, b) =>
@@ -1062,7 +1065,11 @@ export default function RenterScreen() {
           <View style={customerStyles.infoContent}>
             <Text style={customerStyles.infoLabel}>STATUS</Text>
             <Text style={customerStyles.infoValue}>
-              {status}
+              {status === 'ArrivedAtPickup'
+                ? 'Arrived at Pickup'
+                : status === 'ArrivedAtDestination'
+                  ? 'Arrived at Destination'
+                  : status}
             </Text>
           </View>
         </View>
@@ -1225,11 +1232,16 @@ export default function RenterScreen() {
         )}
 
         {/* Arrived */}
-        {status === 'Arrived' && (
+        {(
+          status === 'ArrivedAtPickup' ||
+          status === 'ArrivedAtDestination'
+        ) && (
           <>
             <View style={customerStyles.driverInfo}>
               <Text style={customerStyles.driverMessage}>
-                {(currentTrip?.driverFirstName.trim() || 'Your driver') + ' is here'}
+                {status === 'ArrivedAtPickup'
+                  ? (currentTrip?.driverFirstName.trim() || 'Your driver') + ' is here'
+                  : (currentTrip?.driverFirstName.trim() || 'Your driver') + ' has arrived at your destination'}
               </Text>
 
               {currentTrip?.truckPhoto ? (
@@ -1255,24 +1267,26 @@ export default function RenterScreen() {
               </Text>
             </View>
 
-            <Pressable
-              style={[
-                customerStyles.button,
-                completingTrip && { opacity: 0.6 },
-              ]}
-              onPress={completeTrip}
-              disabled={completingTrip}
-            >
-              <Text style={customerStyles.buttonText}>
-                {completingTrip ? 'Completing Trip...' : 'Complete Trip'}
-              </Text>
+            {status === 'ArrivedAtDestination' && (
+              <Pressable
+                style={[
+                  customerStyles.button,
+                  completingTrip && { opacity: 0.6 },
+                ]}
+                onPress={completeTrip}
+                disabled={completingTrip}
+              >
+                <Text style={customerStyles.buttonText}>
+                  {completingTrip ? 'Completing Trip...' : 'Complete Trip'}
+                </Text>
 
-              <MaterialCommunityIcons
-                name="check"
-                size={22}
-                color="#FFFFFF"
-              />
-            </Pressable>
+                <MaterialCommunityIcons
+                  name="check"
+                  size={22}
+                  color="#FFFFFF"
+                />
+              </Pressable>
+            )}
           </>
         )}
         </View>
