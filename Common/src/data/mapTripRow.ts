@@ -12,6 +12,8 @@ export function mapTripRow(row: TripRow): Trip {
     truckPhoto: row.truck_photo,
     from: row.from_location,
     to: row.to_location,
+    tripFromLat: row.trip_from_lat,
+    tripFromLon: row.trip_from_lon,    
     toLatitude: row.trip_to_lat,
     toLongitude: row.trip_to_lon,    
     cargo: row.cargo,
@@ -27,11 +29,11 @@ export function mapTripRow(row: TripRow): Trip {
     completedAt: row.completed_at,
     status: row.status,
     driverLocationAtAcceptance:
-      row.driver_arrival_lat != null &&
-      row.driver_arrival_lon != null
+      row.driver_location_at_acceptance_lat != null &&
+      row.driver_location_at_acceptance_lon != null
         ? {
-            lat: row.driver_arrival_lat,
-            lon: row.driver_arrival_lon,
+            lat: row.driver_location_at_acceptance_lat,
+            lon: row.driver_location_at_acceptance_lon,
           }
         : null,
   };

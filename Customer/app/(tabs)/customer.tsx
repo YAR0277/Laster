@@ -24,6 +24,7 @@ import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
+import { calculateHaversineMiles } from '../../../Common/src/utils/distance';
 import { styles as customerStyles } from '../../components/customer';
 import CustomerAccountButton from '../../components/CustomerAccountButton';
 import { useAuth } from '../../data/auth';
@@ -59,7 +60,7 @@ export default function RenterScreen() {
   const [payment, setPayment] = useState('');
   const [currentTripID, setCurrentTripID] = useState<string | null>(null);
   const [currentTripRestored, setCurrentTripRestored] = useState(false);
-  const { trips, setTrips } = useTrip();
+  const { trips, setTrips, liveDriverLocation } = useTrip();
   const { customer } = useCustomer();
   const currentTripStorageKey = customer?.customerID ? `laster_current_trip_id_${customer.customerID}`: null;
   const { user: supabaseAuthUser } = useAuth();
@@ -348,6 +349,19 @@ export default function RenterScreen() {
   const currentTrip = trips.find(
     (trip) => trip.tripID === currentTripID
   );
+  
+  const liveDistanceToArrival =
+    currentTrip?.status === 'Accepted' &&
+    liveDriverLocation &&
+    currentTrip.tripFromLat != null &&
+    currentTrip.tripFromLon != null
+      ? calculateHaversineMiles(
+          liveDriverLocation.latitude,
+          liveDriverLocation.longitude,
+          currentTrip.tripFromLat,
+          currentTrip.tripFromLon
+        )
+      : null;
 
   useEffect(() => {
     if (currentTrip) {
@@ -639,6 +653,8 @@ export default function RenterScreen() {
         truckPhoto: savedTrip.truck_photo,
         from: savedTrip.from_location,
         to: savedTrip.to_location,
+        tripFromLat: null,
+        tripFromLon: null,
         toLatitude: savedTrip.trip_to_lat,
         toLongitude: savedTrip.trip_to_lon,        
         cargo: savedTrip.cargo,
@@ -1224,8 +1240,8 @@ export default function RenterScreen() {
               <Text style={customerStyles.driverInfoLabel}>
                 Miles to arrival:{' '}
               </Text>
-              {currentTrip?.distanceToArrival != null
-                ? `${currentTrip.distanceToArrival.toFixed(1)} mi`
+              {liveDistanceToArrival != null
+                ? `${liveDistanceToArrival.toFixed(1)} mi`
                 : '...'}
             </Text>
           </View>

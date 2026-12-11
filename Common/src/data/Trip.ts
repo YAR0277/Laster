@@ -23,6 +23,8 @@ export type Trip = {
   truckPhoto: string;
   from: string;
   to: string;
+  tripFromLat: number | null;
+  tripFromLon: number | null;  
   toLatitude: number | null;
   toLongitude: number | null;
   cargo: string;
@@ -51,6 +53,8 @@ export type TripRow = {
   truck_photo: string;
   from_location: string;
   to_location: string;
+  trip_from_lat: number | null;
+  trip_from_lon: number | null;  
   trip_to_lat: number | null;
   trip_to_lon: number | null;  
   cargo: string;
@@ -65,8 +69,8 @@ export type TripRow = {
   requested_at: string;
   completed_at: string | null;
   status: TripStatus;
-  driver_arrival_lat: number | null;
-  driver_arrival_lon: number | null;
+  driver_location_at_acceptance_lat: number | null;
+  driver_location_at_acceptance_lon: number | null;
 };
 
 export function formatDisplayTripID(displayTripID: number): string {

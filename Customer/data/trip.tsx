@@ -15,10 +15,16 @@ import { useCustomer } from './customer';
 import type { Trip } from '@laster/common';
 export type { DriverLocationAtAcceptance, Trip, TripStatus } from '@laster/common';
 
+type LiveDriverLocation = {
+  latitude: number;
+  longitude: number;
+};
+
 type TripContextType = {
   trips: Trip[];
   setTrips: React.Dispatch<React.SetStateAction<Trip[]>>;
   refreshTrips: () => Promise<void>;
+  liveDriverLocation: LiveDriverLocation | null;
 };
 
 const TripContext = createContext<TripContextType | undefined>(undefined);
@@ -27,6 +33,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const { user: supabaseAuthUser, loading: authLoading } = useAuth();
   const { customer } = useCustomer();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [liveDriverLocation, setLiveDriverLocation] = useState<LiveDriverLocation | null>(null);  
   const customerID = customer?.customerID ?? null;
   const authUserID = supabaseAuthUser?.id ?? null;
 
@@ -121,8 +128,90 @@ export function TripProvider({ children }: { children: ReactNode }) {
       }
     };
   }, [authLoading, refreshTrips, customerID, authUserID]);
+
+  useEffect(() => {
+    const acceptedTrip = trips.find(
+      (trip) =>
+        trip.status === 'Accepted' &&
+        trip.driverID !== null
+    );
+
+    if (!acceptedTrip?.driverID) {
+      setLiveDriverLocation(null);
+      return;
+    }
+
+    const driverID = acceptedTrip.driverID;
+    let cancelled = false;
+
+    const loadDriverLocation = async () => {
+      const { data, error } = await supabase
+        .from('driver_locations')
+        .select('latitude, longitude')
+        .eq('driver_id', driverID)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error(
+          'Driver location load error:',
+          error.message
+        );
+        return;
+      }
+
+      if (data) {
+        setLiveDriverLocation({
+          latitude: data.latitude,
+          longitude: data.longitude,
+        });
+      }
+    };
+
+    void loadDriverLocation();
+
+    const channel = supabase
+      .channel(`customer-driver-location-${driverID}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'driver_locations',
+          filter: `driver_id=eq.${driverID}`,
+        },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            setLiveDriverLocation(null);
+            return;
+          }
+
+          const location = payload.new as {
+            latitude: number;
+            longitude: number;
+          };
+
+          setLiveDriverLocation({
+            latitude: location.latitude,
+            longitude: location.longitude,
+          });
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          void loadDriverLocation();
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [trips]);
+
   return (
-    <TripContext.Provider value={{ trips, setTrips, refreshTrips }}>
+    <TripContext.Provider value={{ trips, setTrips, refreshTrips, liveDriverLocation }}>
       {children}
     </TripContext.Provider>
   );
