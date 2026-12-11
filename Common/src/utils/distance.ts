@@ -1,26 +1,32 @@
-const METERS_PER_MILE = 1609.344;
 const EARTH_RADIUS_METERS = 6371000;
 
-export function calculateHaversineMiles(
-  driverLat: number,
-  driverLon: number,
-  pickupLat: number,
-  pickupLon: number
-): number {
-  const toRadians = (degrees: number) =>
-    (degrees * Math.PI) / 180;
+export const calculateHaversineMeters = (
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number => {
+  const toRadians = (degrees: number) => degrees * (Math.PI / 180);
 
-  const latitudeDifference = toRadians(pickupLat - driverLat);
-  const longitudeDifference = toRadians(pickupLon - driverLon);
+  const dLat = toRadians(lat2 - lat1);
+  const dLon = toRadians(lon2 - lon1);
 
   const a =
-    Math.sin(latitudeDifference / 2) ** 2 +
-    Math.cos(toRadians(driverLat)) *
-      Math.cos(toRadians(pickupLat)) *
-      Math.sin(longitudeDifference / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) *
+      Math.cos(toRadians(lat2)) *
+      Math.sin(dLon / 2) ** 2;
 
-  const centralAngle =
-    2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-  return (EARTH_RADIUS_METERS * centralAngle) / METERS_PER_MILE;
-}
+  return EARTH_RADIUS_METERS * c;
+};
+
+export const calculateHaversineMiles = (
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number => {
+  return calculateHaversineMeters(lat1, lon1, lat2, lon2) / 1609.344;
+};

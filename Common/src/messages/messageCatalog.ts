@@ -413,4 +413,8 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     title: 'Trip Completed',
     message: 'Please go to Payouts to review your payout options.',
   },
+  'TRP-096': {
+    title: 'Pickup Location Changed',
+    message: 'Your pickup location has changed. Please request the trip again.',
+  },
 };

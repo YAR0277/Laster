@@ -24,7 +24,10 @@ import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
-import { calculateHaversineMiles } from '../../../Common/src/utils/distance';
+import {
+  calculateHaversineMeters,
+  calculateHaversineMiles,
+} from '../../../Common/src/utils/distance';
 import { styles as customerStyles } from '../../components/customer';
 import CustomerAccountButton from '../../components/CustomerAccountButton';
 import { useAuth } from '../../data/auth';
@@ -37,7 +40,8 @@ import { logCustomerEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
-
+const ORIGIN_AGE_LIMIT_MS = 60 * 1000;
+const ORIGIN_DISTANCE_LIMIT_METERS = 500;
 const ROUTE_CONNECTION_TIMEOUT_MESSAGE =
   getAppMessage(MESSAGE_CODES.CUSTOMER_ROUTE_CONNECTION_TIMEOUT).message;
 
@@ -68,6 +72,8 @@ export default function RenterScreen() {
   const [rating, setRating] = useState<number | null>(null);
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
   const [originLocation, setOriginLocation] = useState<Coordinates | null>(null);
+  const [originLocationTimestamp, setOriginLocationTimestamp] = useState<number | null>(null);
+  const [resolvingOrigin, setResolvingOrigin] = useState(false);
   const [toLocation, setToLocation] = useState<Coordinates | null>(null);
   const [resolvingDestination, setResolvingDestination] = useState(false);
   const [requestingTrip, setRequestingTrip] = useState(false);
@@ -222,36 +228,6 @@ export default function RenterScreen() {
       activeController?.abort();
     };
   }, [originLocation, toLocation, currentTripID, appIsActive]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const getOriginLocation = async () => {
-      if (!supabaseAuthUser || !customer) return;
-
-      try {
-        const coordinates =
-          await nativeLocationProvider.getCurrentLocationLatLon();
-
-        if (!cancelled) {
-          setOriginLocation(coordinates);
-        }
-      } catch (error) {
-        console.warn('Could not get current location:', error);
-
-        if (!cancelled) {
-          const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED);
-          Alert.alert(appMessage.title, appMessage.message);
-        }
-      }
-    };
-
-    void getOriginLocation();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [supabaseAuthUser, customer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -481,6 +457,36 @@ export default function RenterScreen() {
     }
   };
 
+  const resolveOrigin = async (): Promise<Coordinates | null> => {
+    if (!supabaseAuthUser || !customer) {
+      return null;
+    }
+
+    setResolvingOrigin(true);
+
+    try {
+      const coordinates =
+        await nativeLocationProvider.getCurrentLocationLatLon();
+
+      setOriginLocation(coordinates);
+      setOriginLocationTimestamp(Date.now());
+
+      return coordinates;
+    } catch (error) {
+      console.warn('Could not get current location:', error);
+
+      const message = getAppMessage(
+        MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED
+      );
+
+      Alert.alert(message.title, message.message);
+
+      return null;
+    } finally {
+      setResolvingOrigin(false);
+    }
+  };
+
   const pickCargoPhoto = async () => {
     try {
       if (!cameraPermission?.granted) {
@@ -551,7 +557,7 @@ export default function RenterScreen() {
       return;
     }
 
-    if (!originLocation) {
+    if (!originLocation || originLocationTimestamp === null) {
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_PICKUP_LOCATION_REQUIRED);
       Alert.alert(message.title, message.message);
       return;
@@ -563,10 +569,64 @@ export default function RenterScreen() {
       return;
     }
 
+    const pickupLocation = originLocation;
+    const pickupTimestamp = originLocationTimestamp;
+
     setRequestingTrip(true);
 
     try {
       const destinationCoordinates = toLocation;
+
+      // Check the age of the original pickup position.
+      const locationAge = Date.now() - pickupTimestamp;
+
+      if (locationAge >= ORIGIN_AGE_LIMIT_MS) {
+        let pickupLocationRefreshed: Coordinates;
+
+        try {
+          pickupLocationRefreshed =
+            await nativeLocationProvider.getCurrentLocationLatLon();
+        } catch (error) {
+          console.warn('Could not refresh pickup location:', error);
+
+          const message = getAppMessage(
+            MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED
+          );
+
+          Alert.alert(message.title, message.message);
+          return;
+        }
+
+        const distanceMeters = calculateHaversineMeters(
+          pickupLocation.latitude,
+          pickupLocation.longitude,
+          pickupLocationRefreshed.latitude,
+          pickupLocationRefreshed.longitude
+        );
+
+        if (distanceMeters >= ORIGIN_DISTANCE_LIMIT_METERS) {
+          // Save the new position for the next trip.
+          setOriginLocation(pickupLocationRefreshed);
+          setOriginLocationTimestamp(Date.now());
+
+          const message = getAppMessage(MESSAGE_CODES.CUSTOMER_PICKUP_LOCATION_CHANGED);
+
+          Alert.alert(
+            message.title,
+            message.message,
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  void startNewTrip();
+                },
+              },
+            ]
+          );
+
+          return;
+        }
+      }
 
       // Verify that the route and fare have been calculated.
       if (routeDistance === null || routeFare === null) {
@@ -605,8 +665,8 @@ export default function RenterScreen() {
       }
 
       const pickupAddress = await osmMappingProvider.doReverseGeocode({
-        latitude: originLocation.latitude,
-        longitude: originLocation.longitude,
+        latitude: pickupLocation.latitude,
+        longitude: pickupLocation.longitude,
       });
 
       if (!pickupAddress) {
@@ -624,8 +684,8 @@ export default function RenterScreen() {
             firstName,
             phone,
             payment,
-            fromLatitude: originLocation.latitude,
-            fromLongitude: originLocation.longitude,
+            fromLatitude: pickupLocation.latitude,
+            fromLongitude: pickupLocation.longitude,
             toLatitude: destinationCoordinates.latitude,
             toLongitude: destinationCoordinates.longitude,
           },
@@ -891,10 +951,23 @@ export default function RenterScreen() {
 
             {/* Search */}
             <Pressable
-              onPress={() => {
-                resolveDestination();
+              onPress={async () => {
+                // Clear the previous pickup while obtaining the new quote inputs.
+                setOriginLocation(null);
+                setOriginLocationTimestamp(null);
+
+                const destination = await resolveDestination();
+
+                if (!destination) return;
+
+                await resolveOrigin();
               }}
-              disabled={!to.trim() || resolvingDestination || status !== 'Not submitted'}
+              disabled={
+                !to.trim() ||
+                resolvingDestination ||
+                resolvingOrigin ||
+                status !== 'Not submitted'
+              }
               style={{ padding: 8 }}
             >
               <MaterialCommunityIcons

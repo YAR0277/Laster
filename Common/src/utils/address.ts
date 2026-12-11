@@ -50,7 +50,7 @@ const normalizeStreet = (street: string): string => {
 export const formatTripAddress = (
   address: string | null | undefined
 ): string => {
-  if (!address) return '...';
+  if (!address?.trim()) return '';
 
   const parts = address
     .split(',')
