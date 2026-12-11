@@ -57,60 +57,66 @@ function FareModel() {
 
     setSaving(false)
   }
-
   return (
-    <div style={{ maxWidth: '600px' }}>
+    <>
       <section className="welcome">
         <p className="eyebrow">ADMINISTRATION</p>
         <h1>Fare Model</h1>
         <p>Choose the fare calculation used for new trip requests.</p>
       </section>
 
-      <section className="detail-section">
-        <h3>Active Fare Model</h3>
+      <section className="fare-workspace">
+        <div style={{ maxWidth: '420px' }}>
+          <h3>Active Fare Model</h3>
 
-        {loading ? (
-          <p>Loading Fare Model...</p>
-        ) : (
-          <>
-            <select
-              className="driver-search"
-              style={{ width: '100%', maxWidth: '320px' }}
-              value={fareModel}
-              onChange={(event) =>
-                setFareModel(event.target.value as FareModelType)
-              }
-              disabled={saving}
-            >
-              <option value="ProductionFare">Production Fare</option>
-              <option value="TestFare">Test Fare ($0.50)</option>
-            </select>
+          {loading ? (
+            <p>Loading Fare Model...</p>
+          ) : (
+            <>
+              <div className="fare-controls">
+                <select
+                  className="driver-search"
+                  style={{
+                    width: '100%',
+                    maxWidth: '320px',
+                    margin: 0,
+                    boxSizing: 'border-box',
+                  }}
+                  value={fareModel}
+                  onChange={(event) =>
+                    setFareModel(event.target.value as FareModelType)
+                  }
+                  disabled={saving}
+                >
+                  <option value="ProductionFare">Production Fare</option>
+                  <option value="TestFare">Test Fare ($0.50)</option>
+                </select>
 
-            <div className="verification-actions">
-              <button
-                className="secondary-button"
-                onClick={() => void handleSave()}
-                disabled={saving || !fareModel}
-              >
-                {saving ? 'Saving...' : 'Save Fare Model'}
-              </button>
+                <button
+                  className="secondary-button"
+                  onClick={() => void handleSave()}
+                  disabled={saving || !fareModel}
+                >
+                  {saving ? 'Saving...' : 'Save Fare Model'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {message && (
+            <div className="fare-message">
+              {message}
             </div>
-          </>
-        )}
+          )}
 
-        {message && (
-          <div className="dashboard-message">
-            {message}
-          </div>
-        )}
-
-        <p className="status-note">
-          Production Fare uses the standard Laster fare calculation.
-          Test Fare charges $0.50 per trip. This setting does not change
-          Stripe Transaction Mode.
-        </p>
+          <p className="status-note">
+            Production Fare uses the standard Laster fare calculation.
+            Test Fare charges $0.50 per trip. This setting does not change
+            Stripe Transaction Mode.
+          </p>
+        </div>
       </section>
-    </div>
+    </>
   )
 }
 
