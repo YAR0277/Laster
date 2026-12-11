@@ -8,6 +8,7 @@ type AppLog = {
   app: 'Customer' | 'Driver'
   level: 'info' | 'warning' | 'error'
   function: string
+  message: string | null
 }
 
 function formatTimestamp(value: string) {
@@ -34,7 +35,7 @@ function Logs() {
         .single(),
       supabase
         .from('app_logs')
-        .select('id, timestamp, app_version, app, level, function')
+        .select('id, timestamp, app_version, app, level, function, message')
         .order('timestamp', { ascending: false })
         .order('id', { ascending: false })
         .limit(1000),
@@ -152,6 +153,7 @@ function Logs() {
                     <th>App</th>
                     <th>Level</th>
                     <th>Function</th>
+                    <th>Message</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,6 +168,7 @@ function Logs() {
                         </span>
                       </td>
                       <td>{log.function}</td>
+                      <td>{log.message ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

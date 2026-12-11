@@ -36,7 +36,7 @@ import { Trip, useTrip } from '../../data/trip';
 import { nativeLocationProvider } from '../../lib/location/nativeLocationProvider';
 import { osmMappingProvider } from '../../lib/location/osmMappingProvider';
 import type { Coordinates } from '../../lib/location/types';
-import { logCustomerEvent } from '../../lib/logging';
+import { appLog, logCustomerEvent } from '../../lib/logging';
 import { supabase } from '../../lib/supabase';
 
 const ROUTE_REQUEST_TIMEOUT_MS = 15_000;
@@ -203,7 +203,7 @@ export default function RenterScreen() {
       } catch (error) {
         if (cancelled) return;
 
-        console.error('Route or fare calculation failed:', error);
+        appLog.error('Route or fare calculation failed:', error);
 
         if (
           error instanceof Error &&
@@ -251,7 +251,7 @@ export default function RenterScreen() {
           setCurrentTripID(storedTripID);
         }
       } catch (error) {
-        console.warn('Could not restore current trip:', error);
+        appLog.warn('Could not restore current trip:', error);
 
         if (!cancelled) {
           setCurrentTripID(null);
@@ -313,7 +313,7 @@ export default function RenterScreen() {
       currentTripStorageKey,
       activeTrip.tripID
     ).catch((error) => {
-      console.warn('Could not save restored trip ID:', error);
+      appLog.warn('Could not save restored trip ID:', error);
     });
   }, [
     currentTripRestored,
@@ -473,7 +473,7 @@ export default function RenterScreen() {
 
       return coordinates;
     } catch (error) {
-      console.warn('Could not get current location:', error);
+      appLog.warn('Could not get current location:', error);
 
       const message = getAppMessage(
         MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED
@@ -503,7 +503,7 @@ export default function RenterScreen() {
       setCameraVisible(true);
 
     } catch (error) {
-      console.error('Cargo camera permission error:', error);
+      appLog.error('Cargo camera permission error:', error);
       const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CAMERA_ACCESS_ERROR);
       Alert.alert(appMessage.title, appMessage.message);
     }
@@ -522,7 +522,7 @@ export default function RenterScreen() {
         setCameraVisible(false);
       }
     } catch (error) {
-      console.error('Cargo photo capture error:', error);
+      appLog.error('Cargo photo capture error:', error);
       const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_CARGO_PHOTO_CAPTURE_ERROR);
       Alert.alert(appMessage.title, appMessage.message);
     }
@@ -587,7 +587,7 @@ export default function RenterScreen() {
           pickupLocationRefreshed =
             await nativeLocationProvider.getCurrentLocationLatLon();
         } catch (error) {
-          console.warn('Could not refresh pickup location:', error);
+          appLog.warn('Could not refresh pickup location:', error);
 
           const message = getAppMessage(
             MESSAGE_CODES.CUSTOMER_LOCATION_REQUIRED
@@ -803,7 +803,7 @@ export default function RenterScreen() {
       });
 
       if (error || data?.error) {
-        console.error('Abort trip error:', error?.message ?? data?.error);
+        appLog.error('Abort trip error:', error?.message ?? data?.error);
         const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_ABORT_ERROR,
           error?.message ?? 'Please try again.');
         Alert.alert(message.title, message.message);
@@ -816,7 +816,7 @@ export default function RenterScreen() {
         )
       );
     } catch (error) {
-      console.error('Abort trip failed:', error);
+      appLog.error('Abort trip failed:', error);
       const message = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_ABORT_UNEXPECTED_ERROR);
       Alert.alert(message.title, message.message);
     } finally {
@@ -861,10 +861,7 @@ export default function RenterScreen() {
     );
 
     if (error) {
-      console.error(
-        'Driver rating submission error:',
-        error.message
-      );
+      appLog.error('Driver rating submission error:',error.message);
       return;
     }
 
@@ -1057,10 +1054,7 @@ export default function RenterScreen() {
                 backgroundColor: '#DDDDDD',
               }}
               onError={(event) =>
-                console.log(
-                  'Cargo photo load error:',
-                  event.nativeEvent.error
-                )
+                appLog.log('Cargo photo load error:',event.nativeEvent.error)
               }
               resizeMode="contain"
             />

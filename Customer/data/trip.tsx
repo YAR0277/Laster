@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { mapTripRow } from '@laster/common';
+import { appLog } from '../lib/logging';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth';
 import { useCustomer } from './customer';
@@ -52,7 +53,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       .order('trip_id', { ascending: true });
 
     if (error) {
-      console.error('Trip load error:', error.message);
+      appLog.error('Trip load error:', error.message);
       return;
     }
 
@@ -86,11 +87,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
               payload.new as Parameters<typeof mapTripRow>[0]
             );
 
-            console.log(
-              'Customer received trip update:',
-              updatedTrip.tripID,
-              updatedTrip.status
-            );
+            appLog.log('Customer received trip update:',updatedTrip.tripID,updatedTrip.status);
 
             setTrips((currentTrips) => {
               const index = currentTrips.findIndex(
@@ -110,7 +107,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
           }
         )
         .subscribe((status) => {
-          console.log('Customer trip Realtime status:', status);
+          appLog.log('Customer trip Realtime status:', status);
 
           if (status === 'SUBSCRIBED') {
             void refreshTrips();
@@ -157,10 +154,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
 
       if (error) {
-        console.error(
-          'Driver location load error:',
-          error.message
-        );
+        appLog.error('Driver location load error:',error.message);
         return;
       }
 
