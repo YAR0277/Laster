@@ -129,19 +129,22 @@ export function TripProvider({ children }: { children: ReactNode }) {
     };
   }, [authLoading, refreshTrips, customerID, authUserID]);
 
-  useEffect(() => {
-    const acceptedTrip = trips.find(
+  const acceptedDriverID =
+    trips.find(
       (trip) =>
         trip.status === 'Accepted' &&
         trip.driverID !== null
-    );
+    )?.driverID ?? null;
 
-    if (!acceptedTrip?.driverID) {
-      setLiveDriverLocation(null);
+  // live-location useEffect
+  useEffect(() => {
+    setLiveDriverLocation(null);
+
+    if (!acceptedDriverID) {
       return;
     }
 
-    const driverID = acceptedTrip.driverID;
+    const driverID = acceptedDriverID;
     let cancelled = false;
 
     const loadDriverLocation = async () => {
@@ -166,6 +169,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
           latitude: data.latitude,
           longitude: data.longitude,
         });
+      } else {
+        setLiveDriverLocation(null);
       }
     };
 
@@ -208,7 +213,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       void supabase.removeChannel(channel);
     };
-  }, [trips]);
+  }, [acceptedDriverID]);
 
   return (
     <TripContext.Provider value={{ trips, setTrips, refreshTrips, liveDriverLocation }}>
