@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js'
 import { useEffect, useState, type SyntheticEvent } from 'react'
 import './App.css'
+import FareModel from './FareModel'
 import { supabase } from './lib/supabase'
 import Logs from './Logs'
 import Transfers from './Transfers'
@@ -35,6 +36,7 @@ type Driver = {
 }
 
 type DocumentType = 'license' | 'insurance'
+type FareModel = 'ProductionFare' | 'TestFare'
 
 function Status({ approved }: { approved: boolean }) {
   return (
@@ -70,7 +72,9 @@ function App() {
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
-  const [activeSection, setActiveSection] = useState<'drivers' | 'transfers' | 'logs'>('drivers')
+  const [activeSection, setActiveSection] = useState<
+    'drivers' | 'transfers' | 'logs' | 'fare'
+  >('drivers')
 
   // Restore the browser session and listen for authentication changes.
   useEffect(() => {
@@ -183,7 +187,7 @@ function App() {
       cancelled = true
     }
   }, [user, adminCheck])
-
+  
   async function handleStatusChange(
     driverId: string,
     document: DocumentType,
@@ -339,6 +343,13 @@ function App() {
           >
             Logs
           </button>
+
+          <button
+            className={activeSection === 'fare' ? 'active' : ''}
+            onClick={() => setActiveSection('fare')}
+          >
+            Fare Model
+          </button>          
         </nav>
 
         {activeSection === 'drivers' ? (
@@ -588,8 +599,10 @@ function App() {
           </>
         ) : activeSection === 'transfers' ? (
           <Transfers />
-        ) : (
+        ) : activeSection === 'logs' ? (
           <Logs />
+        ) : (
+          <FareModel />
         )}
       </main>
     )

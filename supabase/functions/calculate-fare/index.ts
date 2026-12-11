@@ -63,7 +63,18 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'A valid trip distance is required.' }, 400);
     }
 
-    const fare = calculateFare(miles);
+    const { data: settings, error: settingsError } = await supabase
+      .from('fare_settings')
+      .select('fare_model')
+      .eq('id', true)
+      .single();
+
+    if (settingsError || !settings) {
+      console.error('Could not retrieve fare settings:', settingsError);
+      return jsonResponse({ error: 'Could not retrieve fare settings.' }, 500);
+    }
+
+    const fare = calculateFare(miles, settings.fare_model);
 
     return jsonResponse({ fare }, 200);
   } catch (error) {
