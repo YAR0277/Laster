@@ -417,4 +417,8 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     title: 'Pickup Location Changed',
     message: 'Your pickup location has changed. Please request the trip again.',
   },
+  'TRP-097': {
+    title: 'Trip Aborted by Driver',
+    message: 'Your driver has aborted the trip.',
+  },  
 };

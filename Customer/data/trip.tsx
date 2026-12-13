@@ -1,13 +1,18 @@
 import {
+  getAppMessage,
+  mapTripRow,
+  MESSAGE_CODES,
+} from '@laster/common';
+import {
   createContext,
   ReactNode,
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState
 } from 'react';
-
-import { mapTripRow } from '@laster/common';
+import { Alert } from 'react-native';
 import { appLog } from '../lib/logging';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth';
@@ -34,6 +39,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const { user: supabaseAuthUser, loading: authLoading } = useAuth();
   const { customer } = useCustomer();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const previousTrips = useRef<Trip[]>([]);
   const [liveDriverLocation, setLiveDriverLocation] = useState<LiveDriverLocation | null>(null);  
   const customerID = customer?.customerID ?? null;
   const authUserID = supabaseAuthUser?.id ?? null;
@@ -42,6 +48,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     if (authLoading) return;
 
     if (!customerID || !authUserID) {
+      previousTrips.current = [];
       setTrips([]);
       return;
     }
@@ -57,7 +64,34 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setTrips(data.map(mapTripRow));
+    const updatedTrips = data.map(mapTripRow);
+
+    const driverAbortedTrip = updatedTrips.some((updatedTrip) => {
+      const previousTrip = previousTrips.current.find(
+        (trip) => trip.tripID === updatedTrip.tripID
+      );
+
+      return (
+        previousTrip !== undefined &&
+        previousTrip.driverID !== null &&
+        (
+          previousTrip.status === 'Accepted' ||
+          previousTrip.status === 'ArrivedAtPickup'
+        ) &&
+        updatedTrip.status === 'Requested' &&
+        updatedTrip.driverID === null
+      );
+    });
+
+    if (driverAbortedTrip) {
+      const appMessage = getAppMessage(MESSAGE_CODES.CUSTOMER_TRIP_ABORT_BY_DRIVER);
+      Alert.alert(appMessage.title, appMessage.message, [
+        { text: 'OK' },
+      ]);
+    }
+
+    previousTrips.current = updatedTrips;
+    setTrips(updatedTrips);
   }, [authLoading, customerID, authUserID]);
 
   useEffect(() => {
@@ -125,6 +159,20 @@ export function TripProvider({ children }: { children: ReactNode }) {
       }
     };
   }, [authLoading, refreshTrips, customerID, authUserID]);
+
+  useEffect(() => {
+    if (authLoading || !customerID || !authUserID) {
+      return;
+    }
+
+    const refreshInterval = setInterval(() => {
+      void refreshTrips();
+    }, 10_000);
+
+    return () => {
+      clearInterval(refreshInterval);
+    };
+  }, [authLoading,customerID,authUserID,refreshTrips,]);
 
   const acceptedDriverID =
     trips.find(

@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-
 import { styles as commonStyles } from '../../Common/src/components/common';
 import { styles as settingsStyles } from '../components/settings';
 
@@ -33,7 +33,7 @@ export default function SettingsScreen() {
         <View style={settingsStyles.infoRow}>
           <View style={settingsStyles.infoContent}>
             <Text style={settingsStyles.infoLabel}>APP VERSION</Text>
-            <Text style={settingsStyles.infoValue}>1.0.0</Text>
+            <Text style={settingsStyles.infoValue}>{Constants.expoConfig?.version ?? 'Unknown'}</Text>
           </View>
         </View>
 
@@ -46,7 +46,10 @@ export default function SettingsScreen() {
         >
           <View style={settingsStyles.infoContent}>
             <Text style={settingsStyles.infoLabel}>LASTER WEBSITE</Text>
-            <Text style={settingsStyles.infoValue}>
+            <Text
+              style={settingsStyles.infoValue}
+              onPress={() => Linking.openURL('https://lasterapp.com')}
+            >
               Visit the Laster website
             </Text>
           </View>
