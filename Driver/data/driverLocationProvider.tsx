@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import * as Location from 'expo-location';
-
+import { appLog } from '../lib/logging';
 import { supabase } from '../lib/supabase';
 import { useDriver } from './driverProvider';
 
@@ -177,6 +177,14 @@ export function DriverLocationProvider({
               timestamp: position.timestamp,
             };
 
+            appLog.log(
+              'Driver GPS position received:',
+              driver.driverID,
+              location.latitude,
+              location.longitude,
+              new Date(location.timestamp).toISOString()
+            );
+
             setCurrentLocation(location);
 
             // Maintain one current-location row per driver.
@@ -198,6 +206,14 @@ export function DriverLocationProvider({
                 if (error) {
                   throw new Error(error.message);
                 }
+
+                appLog.log(
+                  'Driver location successfully saved to Supabase:',
+                  driver.driverID,
+                  location.latitude,
+                  location.longitude
+                );
+
               } catch (error) {
                 const updateError =
                   error instanceof Error
@@ -206,8 +222,9 @@ export function DriverLocationProvider({
 
                 updateErrors.push(updateError);
 
-                console.error(
+                appLog.error(
                   'Driver location update failed:',
+                  driver.driverID,
                   updateError.message
                 );
               }

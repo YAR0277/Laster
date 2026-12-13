@@ -230,6 +230,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
         },
         (payload) => {
           if (payload.eventType === 'DELETE') {
+            appLog.log('Customer received driver location DELETE:', driverID);
             setLiveDriverLocation(null);
             return;
           }
@@ -238,6 +239,13 @@ export function TripProvider({ children }: { children: ReactNode }) {
             latitude: number;
             longitude: number;
           };
+
+          appLog.log(
+            'Customer received driver location UPDATE:',
+            driverID,
+            location.latitude,
+            location.longitude
+          );
 
           setLiveDriverLocation({
             latitude: location.latitude,
