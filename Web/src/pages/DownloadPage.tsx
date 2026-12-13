@@ -28,7 +28,7 @@ function DownloadPage() {
             </span>
             <a
               className="download-link"
-              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-11/Laster-Customer.apk"
+              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-12/Laster-Customer.apk"
               style={{ textDecoration: 'none' }}
             >
               Download APK
@@ -53,7 +53,7 @@ function DownloadPage() {
             </span>
             <a
               className="download-link"
-              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-11/Laster-Driver.apk"
+              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-12/Laster-Driver.apk"
               style={{ textDecoration: 'none' }}
             >
               Download APK
