@@ -181,7 +181,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
         trip.driverID !== null
     )?.driverID ?? null;
 
-  // live-location useEffect
+  // Poll the accepted driver's location every 10 seconds.
   useEffect(() => {
     setLiveDriverLocation(null);
 
@@ -202,7 +202,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
 
       if (error) {
-        appLog.error('Driver location load error:',error.message);
+        appLog.error('Driver location load error:', error.message);
         return;
       }
 
@@ -216,52 +216,17 @@ export function TripProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    // Get the initial location immediately.
     void loadDriverLocation();
 
-    const channel = supabase
-      .channel(`customer-driver-location-${driverID}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'driver_locations',
-          filter: `driver_id=eq.${driverID}`,
-        },
-        (payload) => {
-          if (payload.eventType === 'DELETE') {
-            appLog.log('Customer received driver location DELETE:', driverID);
-            setLiveDriverLocation(null);
-            return;
-          }
-
-          const location = payload.new as {
-            latitude: number;
-            longitude: number;
-          };
-
-          appLog.log(
-            'Customer received driver location UPDATE:',
-            driverID,
-            location.latitude,
-            location.longitude
-          );
-
-          setLiveDriverLocation({
-            latitude: location.latitude,
-            longitude: location.longitude,
-          });
-        }
-      )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          void loadDriverLocation();
-        }
-      });
+    // Refresh the driver's location every 10 seconds.
+    const locationInterval = setInterval(() => {
+      void loadDriverLocation();
+    }, 10_000);
 
     return () => {
       cancelled = true;
-      void supabase.removeChannel(channel);
+      clearInterval(locationInterval);
     };
   }, [acceptedDriverID]);
 

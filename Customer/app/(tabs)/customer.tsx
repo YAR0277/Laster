@@ -84,6 +84,19 @@ export default function RenterScreen() {
   const [calculatingRoute, setCalculatingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
+  const [highlightMiles, setHighlightMiles] = useState(false);
+
+  useEffect(() => {
+    if (!liveDriverLocation) return;
+
+    setHighlightMiles(true);
+
+    const timeout = setTimeout(() => {
+      setHighlightMiles(false);
+    }, 700);
+
+    return () => clearTimeout(timeout);
+  }, [liveDriverLocation]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener(
@@ -1303,7 +1316,12 @@ export default function RenterScreen() {
               {currentTrip?.truck || '...'}
             </Text>
 
-            <Text style={customerStyles.driverInfoText}>
+            <Text
+              style={[
+                customerStyles.driverInfoText,
+                highlightMiles && { backgroundColor: '#DCFCE7' },
+              ]}
+            >
               <Text style={customerStyles.driverInfoLabel}>
                 Miles to arrival:{' '}
               </Text>
