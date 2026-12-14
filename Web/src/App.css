@@ -666,6 +666,7 @@
 
   .delivery-photo-top {
     height: 300px;
+    object-position: right center;
   }
 
   .drivers-page {
