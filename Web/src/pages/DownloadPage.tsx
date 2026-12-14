@@ -44,7 +44,7 @@ function DownloadPage() {
           />
           <h2>Laster Driver</h2>
           <p>
-            Have a pickup truck? Join the Laster driver network
+            Have a pickup truck or van? Join the Laster driver network
             and accept delivery requests.
           </p>
           <div className="download-options">
