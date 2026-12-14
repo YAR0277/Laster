@@ -142,7 +142,7 @@ function HomePage() {
 
           <img
             className="delivery-photo-top"
-            src="/laster-delivery-image-top.jpg"
+            src="/laster-impressionist-mw.jpg"
             alt="Laster pickup truck and driver"
           />
         </section>
@@ -166,7 +166,7 @@ function HomePage() {
         <section className="recipient-section">
           <img
             className="delivery-photo-bottom"
-            src="/laster-delivery-image-bottom.jpg"
+            src="/laster-impressionist-mm.jpg"
             alt="Customer receiving a delivery"
           />
           <div className="recipient-content">
