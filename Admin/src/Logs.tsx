@@ -22,6 +22,37 @@ function Logs() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+
+  function handleClear() {
+    setLogs([])
+  }
+
+  async function handleDelete() {
+    if (deleting) return
+
+    const confirmed = window.confirm(
+      'Are you sure you want to permanently delete ALL production log entries? This cannot be undone.',
+    )
+
+    if (!confirmed) return
+
+    setDeleting(true)
+    setError('')
+
+    const { error } = await supabase
+      .from('app_logs')
+      .delete()
+      .not('id', 'is', null)
+
+    if (error) {
+      setError(`Could not delete logs: ${error.message}`)
+    } else {
+      setLogs([])
+    }
+
+    setDeleting(false)
+  }
 
   async function loadLogs() {
     setLoading(true)
@@ -127,14 +158,34 @@ function Logs() {
               <span>{logs.length} of 1,000 most recent entries</span>
             </div>
 
-            <button
-              className="refresh-button"
-              onClick={() => void loadLogs()}
-              disabled={loading}
-              type="button"
-            >
-              {loading ? 'Loading...' : 'Refresh'}
-            </button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                className="refresh-button"
+                onClick={handleClear}
+                disabled={loading || logs.length === 0}
+                type="button"
+              >
+                Clear
+              </button>
+
+              <button
+                className="refresh-button"
+                onClick={() => void loadLogs()}
+                disabled={loading || deleting}
+                type="button"
+              >
+                {loading ? 'Loading...' : 'Refresh'}
+              </button>
+              
+              <button
+                className="refresh-button"
+                onClick={() => void handleDelete()}
+                disabled={loading || deleting || logs.length === 0}
+                type="button"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
           </div>
 
           {error && <div className="logs-error">{error}</div>}
