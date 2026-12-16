@@ -142,7 +142,7 @@ function HomePage() {
 
           <img
             className="delivery-photo-top"
-            src="/laster-impressionist-mw.jpg"
+            src="/laster-top-image.jpeg"
             alt="Laster pickup truck and driver"
           />
         </section>
