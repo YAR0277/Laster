@@ -2,7 +2,7 @@
   "expo": {
     "name": "Laster Driver",
     "slug": "laster-driver",
-    "version": "1.0.2",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "lasterdriver",
@@ -14,6 +14,12 @@
     },
     "android": {
       "package": "com.laster.driver",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ],      
       "adaptiveIcon": {
         "backgroundColor": "#263746",
         "foregroundImage": "../Common/assets/branding/laster-icon-transparent.png"
@@ -33,6 +39,15 @@
           "cameraPermission": "LasterDriver needs camera access to photograph driver documents."
         }
       ],
+      [
+        "expo-location",
+        {
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true,
+          "locationWhenInUsePermission": "Laster Driver uses your location to share your position with customers during trips.",
+          "locationAlwaysAndWhenInUsePermission": "Laster Driver uses your location in the background so customers can see your location while you use other apps."
+        }
+      ],      
       [
         "@stripe/stripe-react-native",
         {

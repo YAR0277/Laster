@@ -352,6 +352,16 @@ export default function RenterScreen() {
         )
       : null;
 
+  if (currentTrip?.status === 'Accepted') {
+    appLog.log(
+      'Customer distance calculation:',
+      'Driver:', liveDriverLocation,
+      'Pickup latitude:', currentTrip.tripFromLat,
+      'Pickup longitude:', currentTrip.tripFromLon,
+      'Distance:', liveDistanceToArrival
+    );
+  }      
+
   useEffect(() => {
     if (currentTrip) {
       if (restoredTripIDRef.current === currentTrip.tripID) {
@@ -1316,18 +1326,17 @@ export default function RenterScreen() {
               {currentTrip?.truck || '...'}
             </Text>
 
-            <Text
-              style={[
-                customerStyles.driverInfoText,
-                highlightMiles && { backgroundColor: '#DCFCE7' },
-              ]}
-            >
+            <Text style={customerStyles.driverInfoText}>
               <Text style={customerStyles.driverInfoLabel}>
                 Miles to arrival:{' '}
               </Text>
-              {liveDistanceToArrival != null
-                ? `${liveDistanceToArrival.toFixed(1)} mi`
-                : '...'}
+              <Text
+                style={highlightMiles && { backgroundColor: '#DCFCE7' }}
+              >
+                {liveDistanceToArrival != null
+                  ? `${liveDistanceToArrival.toFixed(1)} mi`
+                  : '...'}
+              </Text>
             </Text>
           </View>
         )}

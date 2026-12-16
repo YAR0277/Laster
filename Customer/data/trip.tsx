@@ -140,8 +140,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
             });
           }
         )
-        .subscribe((status) => {
-          appLog.log('Customer trip Realtime status:', status);
+        .subscribe((status, err) => {
+          appLog.log('Customer trip Realtime status:', status, err ? JSON.stringify(err) : '');
 
           if (status === 'SUBSCRIBED') {
             void refreshTrips();
@@ -177,11 +177,19 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const acceptedDriverID =
     trips.find(
       (trip) =>
-        trip.status === 'Accepted' &&
+        (
+          trip.status === 'Accepted' ||
+          trip.status === 'ArrivedAtPickup' ||
+          trip.status === 'ArrivedAtDestination'
+        ) &&
         trip.driverID !== null
     )?.driverID ?? null;
 
-  // Poll the accepted driver's location every 10 seconds.
+  useEffect(() => {
+    appLog.log('Customer accepted driver ID changed:',acceptedDriverID);
+  }, [acceptedDriverID]);
+
+  // Subscribe to the accepted driver's location updates.
   useEffect(() => {
     setLiveDriverLocation(null);
 
@@ -192,41 +200,93 @@ export function TripProvider({ children }: { children: ReactNode }) {
     const driverID = acceptedDriverID;
     let cancelled = false;
 
-    const loadDriverLocation = async () => {
+    appLog.log('Customer subscribing to driver location:', driverID);
+
+    const loadInitialDriverLocation = async () => {
       const { data, error } = await supabase
         .from('driver_locations')
-        .select('latitude, longitude')
+        .select('latitude, longitude, updated_at')
         .eq('driver_id', driverID)
-        .maybeSingle();
+        .maybeSingle<{
+          latitude: number;
+          longitude: number;
+          updated_at: string;
+        }>();
 
       if (cancelled) return;
 
       if (error) {
-        appLog.error('Driver location load error:', error.message);
+        appLog.error('Customer initial driver location load error:', error.message);
         return;
       }
 
       if (data) {
+        appLog.log(
+          'Customer initial driver location:',
+          data.latitude,
+          data.longitude,
+          data.updated_at
+        );
+
         setLiveDriverLocation({
           latitude: data.latitude,
           longitude: data.longitude,
         });
-      } else {
-        setLiveDriverLocation(null);
       }
     };
 
-    // Get the initial location immediately.
-    void loadDriverLocation();
+    const channel = supabase
+      .channel(`customer-driver-location-${driverID}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'driver_locations',
+          filter: `driver_id=eq.${driverID}`,
+        },
+        (payload) => {
+          const location = payload.new as {
+            latitude?: number;
+            longitude?: number;
+            updated_at?: string;
+          };
 
-    // Refresh the driver's location every 10 seconds.
-    const locationInterval = setInterval(() => {
-      void loadDriverLocation();
-    }, 10_000);
+          if (
+            typeof location.latitude !== 'number' ||
+            typeof location.longitude !== 'number'
+          ) {
+            return;
+          }
+
+          appLog.log(
+            'Customer received driver location update:',
+            location.latitude,
+            location.longitude,
+            location.updated_at
+          );
+
+          setLiveDriverLocation({
+            latitude: location.latitude,
+            longitude: location.longitude,
+          });
+        }
+      )
+      .subscribe((status, err) => {
+        appLog.log(
+          'Customer driver location Realtime status:',
+          status,
+          err ? JSON.stringify(err) : ''
+        );
+
+        if (status === 'SUBSCRIBED') {
+          void loadInitialDriverLocation();
+        }
+      });
 
     return () => {
       cancelled = true;
-      clearInterval(locationInterval);
+      void supabase.removeChannel(channel);
     };
   }, [acceptedDriverID]);
 

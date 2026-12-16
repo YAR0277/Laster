@@ -8,8 +8,9 @@ import {
 } from 'react';
 
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 import { appLog } from '../lib/logging';
-import { supabase } from '../lib/supabase';
+import { BACKGROUND_LOCATION_TASK } from './backgroundLocationTask';
 import { useDriver } from './driverProvider';
 
 export type DriverLocation = {
@@ -63,6 +64,7 @@ export function DriverLocationProvider({
     }
 
     let cancelled = false;
+
     const subscriptionHolder: {
       current: Location.LocationSubscription | null;
     } = {
@@ -77,6 +79,7 @@ export function DriverLocationProvider({
         current.remove();
       }
     };
+
     let stopPromise: Promise<void> | null = null;
     let startPromise: Promise<void> = Promise.resolve();
 
@@ -100,14 +103,34 @@ export function DriverLocationProvider({
         const existingPermission =
           await Location.getForegroundPermissionsAsync();
 
-        if (existingPermission.granted) {
-          return true;
+        let foregroundGranted = existingPermission.granted;
+
+        if (!foregroundGranted) {
+          const requestedPermission =
+            await Location.requestForegroundPermissionsAsync();
+
+          foregroundGranted = requestedPermission.granted;
         }
 
-        const requestedPermission =
-          await Location.requestForegroundPermissionsAsync();
+        if (!foregroundGranted) {
+          return false;
+        }
 
-        return requestedPermission.granted;
+        if (Platform.OS === 'ios') {
+          const backgroundPermission =
+            await Location.getBackgroundPermissionsAsync();
+
+          if (backgroundPermission.granted) {
+            return true;
+          }
+
+          const requestedBackgroundPermission =
+            await Location.requestBackgroundPermissionsAsync();
+
+          return requestedBackgroundPermission.granted;
+        }
+
+        return true;
       })();
 
       permissionRequests.current.set(driver.driverID, request);
@@ -120,19 +143,32 @@ export function DriverLocationProvider({
         return stopPromise;
       }
 
-      // Prevent any new GPS callback from starting a location update.
       cancelled = true;
-
       removeSubscription();
 
       stopPromise = (async () => {
-        // Wait for watcher startup to finish. If it finishes after
-        // cancellation, startLocationTracking removes its subscription.
         await startPromise;
 
         removeSubscription();
 
-        // Wait for every location write that was already started.
+        if (Platform.OS === 'android' || Platform.OS === 'ios') {
+          const backgroundTrackingStarted =
+            await Location.hasStartedLocationUpdatesAsync(
+              BACKGROUND_LOCATION_TASK
+            );
+
+          if (backgroundTrackingStarted) {
+            await Location.stopLocationUpdatesAsync(
+              BACKGROUND_LOCATION_TASK
+            );
+
+            appLog.log(
+              'Driver background GPS tracking stopped:',
+              driver.driverID
+            );
+          }
+        }
+
         await Promise.all([...pendingUpdates]);
 
         if (updateErrors.length > 0) {
@@ -162,10 +198,44 @@ export function DriverLocationProvider({
           return;
         }
 
+        // Start Android background GPS tracking while the app is foregrounded.
+        if (Platform.OS === 'android' || Platform.OS === 'ios') {
+          const alreadyStarted =
+            await Location.hasStartedLocationUpdatesAsync(
+              BACKGROUND_LOCATION_TASK
+            );
+
+          if (!alreadyStarted) {
+
+            const locationOptions: Location.LocationTaskOptions = {
+              accuracy: Location.Accuracy.Balanced,
+              timeInterval: 30000,
+              distanceInterval: 25,
+            };
+
+            if (Platform.OS === 'android') {
+              locationOptions.foregroundService = {
+                notificationTitle: 'Laster Driver',
+                notificationBody: 'Laster Driver is sharing your location.',
+              };
+            }
+
+            await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, locationOptions);
+          }
+
+          appLog.log(
+            'Driver background GPS tracking started:',
+            driver.driverID
+          );
+        }
+
+        if (cancelled) return;
+
+        // Keep the foreground watcher for updating the Driver UI.
         subscriptionHolder.current = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
-            timeInterval: 10000,
+            timeInterval: 30000,
             distanceInterval: 25,
           },
           (position) => {
@@ -185,56 +255,7 @@ export function DriverLocationProvider({
               new Date(location.timestamp).toISOString()
             );
 
-            setCurrentLocation(location);
-
-            // Maintain one current-location row per driver.
-            const update = (async () => {
-              try {
-                const { error } = await supabase
-                  .from('driver_locations')
-                  .upsert(
-                    {
-                      driver_id: driver.driverID,
-                      latitude: location.latitude,
-                      longitude: location.longitude,
-                    },
-                    {
-                      onConflict: 'driver_id',
-                    }
-                  );
-
-                if (error) {
-                  throw new Error(error.message);
-                }
-
-                appLog.log(
-                  'Driver location successfully saved to Supabase:',
-                  driver.driverID,
-                  location.latitude,
-                  location.longitude
-                );
-
-              } catch (error) {
-                const updateError =
-                  error instanceof Error
-                    ? error
-                    : new Error('Unknown location update error.');
-
-                updateErrors.push(updateError);
-
-                appLog.error(
-                  'Driver location update failed:',
-                  driver.driverID,
-                  updateError.message
-                );
-              }
-            })();
-
-            pendingUpdates.add(update);
-
-            void update.finally(() => {
-              pendingUpdates.delete(update);
-            });
+            setCurrentLocation(location);        
           }
         );
 
@@ -243,6 +264,14 @@ export function DriverLocationProvider({
         }
       } catch (error) {
         console.error('Driver location tracking failed:', error);
+
+        appLog.error(
+          'Driver location tracking failed:',
+          driver.driverID,
+          error instanceof Error
+            ? error.message
+            : 'Unknown location tracking error.'
+        );
 
         if (!cancelled) {
           setLocationError(
@@ -257,7 +286,12 @@ export function DriverLocationProvider({
     startPromise = startLocationTracking();
 
     return () => {
-      void stopSession();
+      void stopSession().catch((error) => {
+        appLog.error(
+          'Driver location tracking shutdown failed:',
+          error instanceof Error ? error.message : 'Unknown shutdown error.'
+        );
+      });
 
       if (stopTrackingRef.current === stopSession) {
         stopTrackingRef.current = null;

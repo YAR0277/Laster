@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider } from '../data/auth';
+import '../data/backgroundLocationTask';
 import { DriverLocationProvider } from '../data/driverLocationProvider';
 import { DriverProvider } from '../data/driverProvider';
 import { TripProvider } from '../data/trip';
