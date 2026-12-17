@@ -1,3 +1,4 @@
+
 function DownloadPage() {
   return (
     <main className="download-page">
@@ -33,6 +34,9 @@ function DownloadPage() {
             >
               Download APK
             </a>
+            <span className="download-link coming-soon">
+              App Store — Coming Soon
+            </span>
           </div>
         </article>
 
@@ -58,6 +62,9 @@ function DownloadPage() {
             >
               Download APK
             </a>
+            <span className="download-link coming-soon">
+              App Store — Coming Soon
+            </span>
           </div>
         </article>
       </section>

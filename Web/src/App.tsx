@@ -128,7 +128,7 @@ function HomePage() {
       <main>
         <section className="hero-section">
           <div className="hero-content">
-            <span className="eyebrow">A SIMPLER WAY TO MOVE BIG ITEMS.</span>
+            <span className="eyebrow">WE DO BULKY BETTER.</span>
             <h1 className="hero-headline">
               <span>Large Items.</span>
               <span>Local Drivers.</span>
@@ -203,17 +203,53 @@ function HomePage() {
   )
 }
 
-function Footer({ onNavigate }: { onNavigate: (page: Page) => void }) {
+
+function Footer({
+  page,
+  onNavigate,
+}: {
+  page: Page
+  onNavigate: (page: Page) => void
+}) {
   return (
     <footer className="site-footer">
       <button className="footer-brand" onClick={() => onNavigate('home')}>
         <img src="/laster-icon.png" alt="" className="brand-icon" />
         Laster
       </button>
-      <span>© {new Date().getFullYear()} Laster</span>
+
+      <nav className="footer-nav" aria-label="Footer navigation">
+        <button
+          className={page === 'home' ? 'nav-link active' : 'nav-link'}
+          onClick={() => onNavigate('home')}
+        >
+          Home
+        </button>
+        <button
+          className={page === 'download' ? 'nav-link active' : 'nav-link'}
+          onClick={() => onNavigate('download')}
+        >
+          Download App
+        </button>
+        <button
+          className={page === 'drivers' ? 'nav-link active' : 'nav-link'}
+          onClick={() => onNavigate('drivers')}
+        >
+          Online Drivers
+        </button>
+        <button
+          className={page === 'contact' ? 'nav-link active' : 'nav-link'}
+          onClick={() => onNavigate('contact')}
+        >
+          Contact
+        </button>
+      </nav>
+
+      <span>© {new Date().getFullYear()} Laster. All rights reserved.</span>
     </footer>
   )
 }
+
 
 function App() {
   const [page, setPage] = useState<Page>('home')
@@ -235,7 +271,7 @@ function App() {
       ) : (
         <ContactPage />
       )}
-      <Footer onNavigate={navigate} />
+      <Footer page={page} onNavigate={navigate} />
     </div>
   )
 }
