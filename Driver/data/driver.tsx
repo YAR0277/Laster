@@ -7,6 +7,8 @@ export type Driver = {
   make: string;
   model: string;
   year: string;
+  licensePlateNumber: string;
+  licensePlateState: string;
   vinNumber: string;
   truckPhoto: string;
   licenseNumber: string;

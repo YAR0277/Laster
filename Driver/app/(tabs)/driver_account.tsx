@@ -46,6 +46,8 @@ export default function DriverAccountScreen() {
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
+  const [licensePlateNumber, setLicensePlateNumber] = useState('');
+  const [licensePlateState, setLicensePlateState] = useState('');
   const [vinNumber, setVinNumber] = useState('');
   const [vinVerification, setVinVerification] = useState('');
   const [isVerifyingVin, setIsVerifyingVin] = useState(false);  
@@ -334,6 +336,14 @@ export default function DriverAccountScreen() {
       return;
     }
 
+    if (!licensePlateNumber.trim() || !licensePlateState.trim()) {
+      Alert.alert(
+        'Vehicle Information Required',
+        'Please enter your vehicle license plate number and registration state.'
+      );
+      return;
+    }
+
     if (password.length < 6) {
       const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_INVALID_PASSWORD);
       Alert.alert(appMessage.title, appMessage.message);
@@ -400,6 +410,8 @@ export default function DriverAccountScreen() {
         make,
         model,
         year,
+        license_plate_number: licensePlateNumber.trim().toUpperCase(),
+        license_plate_state: licensePlateState.trim().toUpperCase(),
         vin_number: vinNumber,
         truck_photo: truckPhotoUrl,
         license_expiration_date: licenseExpirationDate,
@@ -432,6 +444,8 @@ export default function DriverAccountScreen() {
       make,
       model,
       year,
+      licensePlateNumber: licensePlateNumber.trim().toUpperCase(),
+      licensePlateState: licensePlateState.trim().toUpperCase(),
       vinNumber,
       truckPhoto: truckPhotoUrl,
       licenseExpirationDate,
@@ -488,6 +502,8 @@ export default function DriverAccountScreen() {
           model,
           vin_number: vinNumber,
           year,
+          license_plate_number: licensePlateNumber.trim().toUpperCase(),
+          license_plate_state: licensePlateState.trim().toUpperCase(),
           truck_photo: truckPhotoUrl,
           license_expiration_date: licenseExpirationDate,
           license_number: licenseNumber,
@@ -529,6 +545,8 @@ export default function DriverAccountScreen() {
         model,
         vinNumber,
         year,
+        licensePlateNumber: licensePlateNumber.trim().toUpperCase(),
+        licensePlateState: licensePlateState.trim().toUpperCase(),
         truckPhoto: truckPhotoUrl,
         licenseExpirationDate,
         licenseNumber,
@@ -875,7 +893,7 @@ export default function DriverAccountScreen() {
         </View>
       )}
 
-      {/* Pickup Truck */}
+      {/* Vehicle */}
       {(hasAccount || accountMode === 'open') && (
         <View style={[accountStylesCommon.section, 
                       !pickupTruckExpanded && accountStylesCommon.sectionCollapsed,]}>
@@ -890,7 +908,7 @@ export default function DriverAccountScreen() {
                 size={23}
                 color="#D8DCE3"
               />
-              <Text style={accountStylesCommon.sectionTitle}>Pickup Truck</Text>
+              <Text style={accountStylesCommon.sectionTitle}>Vehicle</Text>
             </View>
             <MaterialCommunityIcons
               name={pickupTruckExpanded ? 'chevron-up' : 'chevron-down'}
@@ -904,7 +922,7 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Make</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter truck make"
+              placeholder="Enter vehicle make"
               placeholderTextColor="#888"
               value={make}
               onChangeText={setMake}
@@ -913,7 +931,7 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Model</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter truck model"
+              placeholder="Enter vehicle model"
               placeholderTextColor="#888"
               value={model}
               onChangeText={setModel}
@@ -922,11 +940,42 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Year</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter truck year"
+              placeholder="Enter vehicle year"
               placeholderTextColor="#888"
               value={year}
               onChangeText={setYear}
               keyboardType="number-pad"
+            />
+
+            <Text style={accountStylesCommon.fieldLabel}>
+              License Plate Number
+            </Text>
+            <TextInput
+              style={accountStylesCommon.input}
+              placeholder="Enter license plate number"
+              placeholderTextColor="#888"
+              value={licensePlateNumber}
+              onChangeText={(value) =>
+                setLicensePlateNumber(value.toUpperCase())
+              }
+              autoCapitalize="characters"
+              autoCorrect={false}
+            />
+
+            <Text style={accountStylesCommon.fieldLabel}>
+              License Plate State
+            </Text>
+            <TextInput
+              style={accountStylesCommon.input}
+              placeholder="Enter registration state (e.g. VA)"
+              placeholderTextColor="#888"
+              value={licensePlateState}
+              onChangeText={(value) =>
+                setLicensePlateState(value.toUpperCase())
+              }
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={2}
             />
 
             <Text style={accountStylesCommon.fieldLabel}>VIN Number</Text>
@@ -951,13 +1000,13 @@ export default function DriverAccountScreen() {
               </Text>
             )}
 
-            <Text style={accountStylesCommon.fieldLabel}>Truck Photo</Text>
+            <Text style={accountStylesCommon.fieldLabel}>Vehicle Photo</Text>
             <Pressable
               style={accountStyles.photoButton}
               onPress={pickTruckPhoto}
             >
               <Text style={accountStyles.photoButtonText}>
-                {truckPhoto ? 'Change Truck Photo' : 'Add Truck Photo'}
+                {truckPhoto ? 'Change Vehicle Photo' : 'Add Vehicle Photo'}
               </Text>
             </Pressable>
 

@@ -62,6 +62,8 @@ export function DriverProvider({ children }: { children: ReactNode }) {
         make: data.make,
         model: data.model,
         year: data.year,
+        licensePlateNumber: data.license_plate_number,
+        licensePlateState: data.license_plate_state,
         vinNumber: data.vin_number,
         truckPhoto: data.truck_photo,
         licenseExpirationDate: data.license_expiration_date,

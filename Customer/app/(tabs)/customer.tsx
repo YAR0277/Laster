@@ -21,6 +21,7 @@ import {
   View
 } from 'react-native';
 import 'react-native-get-random-values';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
 import { styles as accountStylesCommon } from '../../../Common/src/components/account';
 import { styles as commonStyles } from '../../../Common/src/components/common';
@@ -1489,9 +1490,9 @@ export default function RenterScreen() {
               </View>
             </View>
           )}
-
         </View>
       )}
+
       {/* Cargo Camera */}
       <Modal
         visible={cameraVisible}
@@ -1511,41 +1512,48 @@ export default function RenterScreen() {
             onCameraReady={() => setCameraReady(true)}
           />
 
-          <View
+          <SafeAreaView
+            edges={['bottom']}
             style={{
-              flexDirection: 'row',
-              justifyContent: 'space-around',
-              alignItems: 'center',
-              padding: 20,
               backgroundColor: '#263746',
             }}
           >
-            <Pressable
-              onPress={() => setCameraVisible(false)}
-              style={{ padding: 15 }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 16 }}>
-                Cancel
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={takeCargoPhoto}
-              disabled={!cameraReady}
+            <View
               style={{
-                backgroundColor: '#477DA5',
-                padding: 15,
-                borderRadius: 8,
-                opacity: cameraReady ? 1 : 0.5,
+                flexDirection: 'row',
+                justifyContent: 'space-around',
+                alignItems: 'center',
+                padding: 20,
+                backgroundColor: '#263746',
               }}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: 16 }}>
-                Take Photo
-              </Text>
-            </Pressable>
-          </View>
+              <Pressable
+                onPress={() => setCameraVisible(false)}
+                style={{ padding: 15 }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 16 }}>
+                  Cancel
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={takeCargoPhoto}
+                disabled={!cameraReady}
+                style={{
+                  backgroundColor: '#477DA5',
+                  padding: 15,
+                  borderRadius: 8,
+                  opacity: cameraReady ? 1 : 0.5,
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 16 }}>
+                  Take Photo
+                </Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
         </View>
-      </Modal>      
+      </Modal>
     </ScrollView>
   );
 }
