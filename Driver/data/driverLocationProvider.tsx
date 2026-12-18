@@ -162,10 +162,7 @@ export function DriverLocationProvider({
               BACKGROUND_LOCATION_TASK
             );
 
-            appLog.log(
-              'Driver background GPS tracking stopped:',
-              driver.driverID
-            );
+            appLog.log('Driver background GPS tracking stopped:',driver.driverID);
           }
         }
 
@@ -223,10 +220,7 @@ export function DriverLocationProvider({
             await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, locationOptions);
           }
 
-          appLog.log(
-            'Driver background GPS tracking started:',
-            driver.driverID
-          );
+          appLog.log('Driver background GPS tracking started:',driver.driverID);
         }
 
         if (cancelled) return;

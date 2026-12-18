@@ -25,5 +25,6 @@ export type Driver = {
   licenseStatus: boolean;
   insuranceStatus: boolean;
   payoutStatus: boolean;
-  accountStatus: boolean;  
+  accountStatus: boolean;
+  certificationAccepted: boolean;  
 };

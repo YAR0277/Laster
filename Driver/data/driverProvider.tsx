@@ -81,6 +81,7 @@ export function DriverProvider({ children }: { children: ReactNode }) {
         insuranceStatus: data.insurance_status,
         payoutStatus: data.payout_status,
         accountStatus: data.account_status,
+        certificationAccepted: data.certification_accepted,
       });
 
       setLoading(false);
@@ -105,6 +106,7 @@ export function DriverProvider({ children }: { children: ReactNode }) {
             insurance_status: boolean;
             payout_status: boolean;
             account_status: boolean;
+            certification_accepted: boolean;
           };
 
           setDriver((current) => {
@@ -114,7 +116,8 @@ export function DriverProvider({ children }: { children: ReactNode }) {
               current.licenseStatus !== updated.license_status ||
               current.insuranceStatus !== updated.insurance_status ||
               current.payoutStatus !== updated.payout_status ||
-              current.accountStatus !== updated.account_status;
+              current.accountStatus !== updated.account_status ||
+              current.certificationAccepted !== updated.certification_accepted;
 
             if (!changed) return current;
 
@@ -124,6 +127,7 @@ export function DriverProvider({ children }: { children: ReactNode }) {
               insuranceStatus: updated.insurance_status,
               payoutStatus: updated.payout_status,
               accountStatus: updated.account_status,
+              certificationAccepted: updated.certification_accepted,
             };
           });
         }

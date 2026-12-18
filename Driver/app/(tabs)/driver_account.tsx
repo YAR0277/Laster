@@ -242,6 +242,7 @@ export default function DriverAccountScreen() {
       setInsurancePolicy(driver.insurancePolicy);
       setInsuranceCompany(driver.insuranceCompany);
       setInsuranceExpirationDate(driver.insuranceExpirationDate);
+      setCertificationAccepted(driver.certificationAccepted);
     } else {
       setFirstName('');
       setLastName('');
@@ -368,17 +369,9 @@ export default function DriverAccountScreen() {
   };
 
   const openAccount = async () => {
-    if (!firstName || !lastName || !phone || !email || !password) {
+    if (!email || !password) {
       const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_MISSING_INFORMATION);
       Alert.alert(appMessage.title, appMessage.message);      
-      return;
-    }
-
-    if (!licensePlateNumber.trim() || !licensePlateState.trim()) {
-      Alert.alert(
-        'Vehicle Information Required',
-        'Please enter your vehicle license plate number and registration state.'
-      );
       return;
     }
 
@@ -388,22 +381,9 @@ export default function DriverAccountScreen() {
       return;
     }
 
-    if (!certificationAccepted) {
-      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CERTIFICATION_REQUIRED);
-      Alert.alert(appMessage.title, appMessage.message);
-      return;
-    }
-
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: {
-        data: {
-          first_name: firstName.trim(),
-          last_name: lastName.trim(),
-          phone: phone.trim(),
-        },
-      },
     });
 
     if (error) {
@@ -490,6 +470,7 @@ export default function DriverAccountScreen() {
             insurance_status: false,
             payout_status: false,
             account_status: false,
+            certification_accepted: false,
           })
           .select()
           .single();
@@ -527,6 +508,7 @@ export default function DriverAccountScreen() {
         insuranceStatus: driverRow.insurance_status,
         payoutStatus: driverRow.payout_status,
         accountStatus: driverRow.account_status,
+        certificationAccepted: driverRow.certification_accepted,
       });
 
       setVerificationCode('');
@@ -546,7 +528,7 @@ export default function DriverAccountScreen() {
     } finally {
       setVerifyingEmail(false);
     }
-  };  
+  };
 
   const resendVerificationCode = async () => {
     setResendingEmail(true);
@@ -617,6 +599,7 @@ export default function DriverAccountScreen() {
           insurance_policy: insurancePolicy,
           insurance_company: insuranceCompany,
           insurance_expiration_date: insuranceExpirationDate,
+          certification_accepted: certificationAccepted,
         })
         .eq('driver_id', driver.driverID);
 
@@ -660,6 +643,7 @@ export default function DriverAccountScreen() {
         insurancePolicy,
         insuranceCompany,
         insuranceExpirationDate,
+        certificationAccepted,
       });
 
       const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_UPDATED);
@@ -1280,7 +1264,7 @@ export default function DriverAccountScreen() {
       )}
 
       {/* New Account Certification */}
-      {!hasAccount && accountMode === 'open' && (
+      {hasAccount && (
         <Pressable
           onPress={() =>
             setCertificationAccepted((accepted) => !accepted)
@@ -1534,7 +1518,7 @@ export default function DriverAccountScreen() {
                 onChangeText={setVerificationCode}
                 keyboardType="number-pad"
                 autoCapitalize="none"
-                maxLength={8}
+                maxLength={6}
               />
 
               <Pressable

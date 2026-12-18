@@ -39,9 +39,7 @@ TaskManager.defineTask(
       const driverID = session?.user.id;
 
       if (!driverID) {
-        appLog.error(
-          'Background GPS update skipped: no authenticated driver session.'
-        );
+        appLog.error('Background GPS update skipped: no authenticated driver session.');
         return;
       }
 
