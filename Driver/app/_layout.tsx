@@ -34,6 +34,10 @@ export default function RootLayout() {
                     name="settings"
                     options={{ headerShown: false }}
                   />
+                  <Stack.Screen
+                    name="auth/callback"
+                    options={{ headerShown: false }}
+                  />
                 </Stack>
               </TripProvider>
             </DriverLocationProvider>

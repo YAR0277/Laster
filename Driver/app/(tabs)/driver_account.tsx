@@ -76,6 +76,26 @@ export default function DriverAccountScreen() {
   const [payoutSettingsExpanded, setPayoutSettingsExpanded] = useState(false);
   const [ratingExpanded, setRatingExpanded] = useState(false);
   const [tripHistoryExpanded, setTripHistoryExpanded] = useState(false);
+  const [emailForVerification, setEmailForVerification] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [awaitingEmailVerification, setAwaitingEmailVerification] = useState(false);
+  const [verifyingEmail, setVerifyingEmail] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState('');
+  const contactComplete = Boolean(
+    firstName.trim() &&
+    lastName.trim() &&
+    phone.trim()
+  );
+  const vehicleComplete = Boolean(
+    make.trim() &&
+    model.trim() &&
+    year.trim() &&
+    licensePlateNumber.trim() &&
+    licensePlateState.trim() &&
+    vinNumber.trim() &&
+    truckPhoto
+  );
   const verifyPayoutStatus = useCallback(async () => {
     if (!hasAccount) {
       return;
@@ -211,6 +231,8 @@ export default function DriverAccountScreen() {
       setMake(driver.make);
       setModel(driver.model);
       setYear(driver.year);
+      setLicensePlateNumber(driver.licensePlateNumber);
+      setLicensePlateState(driver.licensePlateState);
       setVinNumber(driver.vinNumber);
       setTruckPhoto(driver.truckPhoto);
       setLicenseExpirationDate(driver.licenseExpirationDate);
@@ -228,6 +250,8 @@ export default function DriverAccountScreen() {
       setMake('');
       setModel('');
       setYear('');
+      setLicensePlateNumber('');
+      setLicensePlateState('');
       setVinNumber('');
       setTruckPhoto('');
       setLicenseExpirationDate('');
@@ -238,7 +262,21 @@ export default function DriverAccountScreen() {
       setInsuranceCompany('');
       setInsuranceExpirationDate('');
       setVinVerification('');
+      setPassword('');
+      setVerificationCode('');
+      setEmailForVerification('');
+      setAwaitingEmailVerification(false);
+      setVerifyingEmail(false);
+      setVerificationMessage('');
+      setCertificationAccepted(false);      
       setIsVerifyingVin(false);
+      setContactExpanded(false);
+      setPickupTruckExpanded(false);
+      setLicenseExpanded(false);
+      setInsuranceExpanded(false);
+      setPayoutSettingsExpanded(false);
+      setRatingExpanded(false);
+      setTripHistoryExpanded(false);
     }
   }, [driver]);
 
@@ -356,9 +394,16 @@ export default function DriverAccountScreen() {
       return;
     }
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
       password,
+      options: {
+        data: {
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          phone: phone.trim(),
+        },
+      },
     });
 
     if (error) {
@@ -367,108 +412,168 @@ export default function DriverAccountScreen() {
       return;
     }
 
-    if (!data.user) {
-      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATION_ERROR);
-      Alert.alert(appMessage.title, appMessage.message);
+    setPassword('');
+    setEmailForVerification(email.trim());
+    setAwaitingEmailVerification(true);
+  };
+
+  const verifyEmailCode = async () => {
+    if (!verificationCode.trim()) {
+      Alert.alert('Verification Code Required', 'Please enter the code from your email.');
       return;
     }
 
-    if (!data.session) {
-      const { error: signInError } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password,
+    setVerifyingEmail(true);
+
+    try {
+      const { data: authData, error: authError } =
+        await supabase.auth.verifyOtp({
+          email: emailForVerification,
+          token: verificationCode.trim(),
+          type: 'email',
         });
 
-      if (signInError) {
-        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATED_LOGIN_REQUIRED);
-        Alert.alert(appMessage.title, appMessage.message);
-        return;
+      if (authError) throw authError;
+
+      const user = authData.user;
+
+      if (!user) {
+        throw new Error('Unable to establish your authenticated account.');
       }
-    }
 
-      let truckPhotoUrl = '';
+      const firstName = user.user_metadata?.first_name;
+      const lastName = user.user_metadata?.last_name;
+      const phone = user.user_metadata?.phone;
+      const userEmail = user.email;
 
-      try {
-        truckPhotoUrl = await uploadTruckPhoto();
-      } catch (error) {
-        const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_TRUCK_PHOTO_UPLOAD_ERROR);
-        Alert.alert(appMessage.title,
-          error instanceof Error ? error.message : appMessage.message
-        );
-      return;
-    }
+      if (!firstName || !lastName || !phone || !userEmail) {
+        throw new Error('Your account information is incomplete. Please contact Laster support.');
+      }
 
-    const { error: driverError } = await supabase
-      .from('drivers')
-      .insert({
-        driver_id: data.user.id,
-        first_name: firstName,
-        last_name: lastName,
-        phone,
-        email,
-        make,
-        model,
-        year,
-        license_plate_number: licensePlateNumber.trim().toUpperCase(),
-        license_plate_state: licensePlateState.trim().toUpperCase(),
-        vin_number: vinNumber,
-        truck_photo: truckPhotoUrl,
-        license_expiration_date: licenseExpirationDate,
-        license_number: licenseNumber,
-        license_state: licenseState,
-        date_of_birth: dateOfBirth,
-        insurance_policy: insurancePolicy,
-        insurance_company: insuranceCompany,
-        insurance_expiration_date: insuranceExpirationDate,
-        rating: null,
-        number_of_ratings: 0,
-        number_of_trips: 0,
-        license_status: false,
-        insurance_status: false,
-        payout_status: false,
+      const { data: existingDriver, error: lookupError } = await supabase
+        .from('drivers')
+        .select('*')
+        .eq('driver_id', user.id)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+
+      let driverRow = existingDriver;
+
+      if (!driverRow) {
+        const { data: newDriver, error: insertError } = await supabase
+          .from('drivers')
+          .insert({
+            driver_id: user.id,
+            first_name: firstName,
+            last_name: lastName,
+            phone,
+            email: userEmail,
+            make: make.trim(),
+            model: model.trim(),
+            year: year.trim(),
+            vin_number: vinNumber.trim(),
+            truck_photo: '',
+            license_plate_number: licensePlateNumber.trim(),
+            license_plate_state: licensePlateState.trim(),
+            license_number: '',
+            license_state: '',
+            license_expiration_date: '',
+            date_of_birth: '',
+            insurance_policy: '',
+            insurance_company: '',
+            insurance_expiration_date: '',
+            rating: null,
+            number_of_ratings: 0,
+            number_of_trips: 0,
+            license_status: false,
+            insurance_status: false,
+            payout_status: false,
+            account_status: false,
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+
+        driverRow = newDriver;
+      }
+
+      setDriver({
+        driverID: driverRow.driver_id,
+        firstName: driverRow.first_name,
+        lastName: driverRow.last_name,
+        phone: driverRow.phone,
+        email: driverRow.email,
+        make: driverRow.make,
+        model: driverRow.model,
+        year: driverRow.year,
+        licensePlateNumber: driverRow.license_plate_number,
+        licensePlateState: driverRow.license_plate_state,
+        vinNumber: driverRow.vin_number,
+        truckPhoto: driverRow.truck_photo,
+        licenseExpirationDate: driverRow.license_expiration_date,
+        licenseNumber: driverRow.license_number,
+        licenseState: driverRow.license_state,
+        dateOfBirth: driverRow.date_of_birth,
+        insurancePolicy: driverRow.insurance_policy,
+        insuranceCompany: driverRow.insurance_company,
+        insuranceExpirationDate: driverRow.insurance_expiration_date,
+        insuranceCardPath: driverRow.insurance_card_path,
+        rating: driverRow.rating,
+        numberOfRatings: driverRow.number_of_ratings,
+        numberOfTrips: driverRow.number_of_trips,
+        licenseStatus: driverRow.license_status,
+        insuranceStatus: driverRow.insurance_status,
+        payoutStatus: driverRow.payout_status,
+        accountStatus: driverRow.account_status,
       });
 
-    if (driverError) {
-      const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_CREATION_ERROR);
-      Alert.alert(appMessage.title, driverError.message);
-      return;
+      setVerificationCode('');
+      setAwaitingEmailVerification(false);
+
+      Alert.alert(
+        'Email Verified',
+        'Your Laster Driver account has been created.'
+      );
+    } catch (error) {
+      console.error('Email verification failed:', error);
+
+      Alert.alert(
+        'Email Verification Failed',
+        error instanceof Error ? error.message : 'Unable to verify your email. Please try again.'
+      );
+    } finally {
+      setVerifyingEmail(false);
     }
+  };  
 
-    setDriver({
-      driverID: data.user.id,
-      firstName,
-      lastName,
-      phone,
-      email,
-      make,
-      model,
-      year,
-      licensePlateNumber: licensePlateNumber.trim().toUpperCase(),
-      licensePlateState: licensePlateState.trim().toUpperCase(),
-      vinNumber,
-      truckPhoto: truckPhotoUrl,
-      licenseExpirationDate,
-      licenseNumber,
-      licenseState,
-      dateOfBirth,
-      insurancePolicy,
-      insuranceCompany,
-      insuranceExpirationDate,
-      insuranceCardPath: null,
-      rating: null,
-      numberOfRatings: 0,
-      numberOfTrips: 0,
-      licenseStatus: false,
-      insuranceStatus: false,
-      payoutStatus: false,
-      accountStatus: false,      
-    });
+  const resendVerificationCode = async () => {
+    setResendingEmail(true);
+    setVerificationMessage('');
 
-    setPassword('');
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: emailForVerification,
+      });
 
-    const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_OPENED);
-    Alert.alert(appMessage.title, appMessage.message);    
+      if (error) throw error;
+
+      setVerificationMessage(
+        'A new verification code has been requested. Please check your inbox and spam folder.'
+      );
+    } catch (error) {
+      console.error('Resend verification code failed:', error);
+
+      setVerificationMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to resend the verification code. Please try again.'
+      );
+    } finally {
+      setResendingEmail(false);
+    }
   };
 
   const updateAccount = async () => {
@@ -851,6 +956,12 @@ export default function DriverAccountScreen() {
                 color="#D8DCE3"
               />
               <Text style={accountStylesCommon.sectionTitle}>Contact</Text>
+              <MaterialCommunityIcons
+                name={contactComplete ? 'check-circle' : 'circle-outline'}
+                size={22}
+                color={contactComplete ? '#328F7D' : '#8F96A3'}
+                style={{ marginLeft: 'auto' }}
+              />
             </View>
             <MaterialCommunityIcons
               name={contactExpanded ? 'chevron-up' : 'chevron-down'}
@@ -909,6 +1020,12 @@ export default function DriverAccountScreen() {
                 color="#D8DCE3"
               />
               <Text style={accountStylesCommon.sectionTitle}>Vehicle</Text>
+              <MaterialCommunityIcons
+                name={vehicleComplete ? 'check-circle' : 'circle-outline'}
+                size={22}
+                color={vehicleComplete ? '#328F7D' : '#8F96A3'}
+                style={{ marginLeft: 'auto' }}
+              />
             </View>
             <MaterialCommunityIcons
               name={pickupTruckExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1403,7 +1520,76 @@ export default function DriverAccountScreen() {
       {/* Actions */}
       <View style={accountStylesCommon.actions}>
         {!hasAccount ? (
-          <>
+          awaitingEmailVerification ? (
+            <>
+              <Text style={accountStylesCommon.fieldLabel}>
+                Enter the verification code sent to {emailForVerification}
+              </Text>
+
+              <TextInput
+                style={accountStylesCommon.input}
+                placeholder="Verification code"
+                placeholderTextColor="#888"
+                value={verificationCode}
+                onChangeText={setVerificationCode}
+                keyboardType="number-pad"
+                autoCapitalize="none"
+                maxLength={8}
+              />
+
+              <Pressable
+                style={[
+                  accountStyles.primaryButton,
+                  verifyingEmail && { opacity: 0.6 },
+                ]}
+                disabled={verifyingEmail}
+                onPress={verifyEmailCode}
+              >
+                <Text style={accountStylesCommon.buttonText}>
+                  {verifyingEmail ? 'Verifying Email...' : 'Verify Email'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  accountStyles.primaryButton,
+                  resendingEmail && { opacity: 0.6 },
+                ]}
+                disabled={resendingEmail || verifyingEmail}
+                onPress={resendVerificationCode}
+              >
+                <Text style={accountStylesCommon.buttonText}>
+                  {resendingEmail ? 'Sending...' : 'Resend Verification Code'}
+                </Text>
+              </Pressable>
+
+              {verificationMessage !== '' && (
+                <Text
+                  style={{
+                    color: '#D8DCE3',
+                    fontSize: 14,
+                    textAlign: 'center',
+                    marginTop: 10,
+                  }}
+                >
+                  {verificationMessage}
+                </Text>
+              )}
+
+              <Pressable
+                onPress={() => {
+                  setVerificationCode('');
+                  setVerificationMessage('');
+                  setAwaitingEmailVerification(false);
+                }}
+                style={{ padding: 12 }}
+              >
+                <Text style={{ color: '#D8DCE3', textAlign: 'center' }}>
+                  Back to signup
+                </Text>
+              </Pressable>
+            </>
+          ) : (
             <Pressable
               style={[
                 accountStyles.primaryButton,
@@ -1420,7 +1606,7 @@ export default function DriverAccountScreen() {
                     : 'Open'}
               </Text>
             </Pressable>
-          </>
+          )
         ) : (
           <>
             <Pressable
