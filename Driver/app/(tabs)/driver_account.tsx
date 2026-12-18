@@ -12,6 +12,7 @@ import {
   View
 } from 'react-native';
 
+import { appLog } from '@/lib/logging';
 import {
   getAppMessage,
   MESSAGE_CODES,
@@ -111,6 +112,8 @@ export default function DriverAccountScreen() {
       if (error) {
         throw error;
       }
+
+      appLog.log('Payout verification response:', data);
 
       switch (data?.status) {
         case 'ready':
@@ -213,14 +216,12 @@ export default function DriverAccountScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshTrips();
-    }, [refreshTrips])
-  );
 
-  useEffect(() => {
-    if (payout === 'return' && hasAccount) {
-      void verifyPayoutStatus();
-    }
-  }, [payout, hasAccount, verifyPayoutStatus]);
+      if (hasAccount) {
+        void verifyPayoutStatus();
+      }
+    }, [refreshTrips, hasAccount, verifyPayoutStatus])
+  );
 
   useEffect(() => {
     if (driver) {
@@ -421,12 +422,8 @@ export default function DriverAccountScreen() {
         throw new Error('Unable to establish your authenticated account.');
       }
 
-      const firstName = user.user_metadata?.first_name;
-      const lastName = user.user_metadata?.last_name;
-      const phone = user.user_metadata?.phone;
       const userEmail = user.email;
-
-      if (!firstName || !lastName || !phone || !userEmail) {
+      if (!userEmail) {
         throw new Error('Your account information is incomplete. Please contact Laster support.');
       }
 
@@ -445,9 +442,9 @@ export default function DriverAccountScreen() {
           .from('drivers')
           .insert({
             driver_id: user.id,
-            first_name: firstName,
-            last_name: lastName,
-            phone,
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            phone: phone.trim(),
             email: userEmail,
             make: make.trim(),
             model: model.trim(),
@@ -1264,7 +1261,7 @@ export default function DriverAccountScreen() {
       )}
 
       {/* New Account Certification */}
-      {hasAccount && (
+      {hasAccount && !certificationAccepted && (
         <Pressable
           onPress={() =>
             setCertificationAccepted((accepted) => !accepted)
