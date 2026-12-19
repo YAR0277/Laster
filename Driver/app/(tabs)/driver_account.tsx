@@ -1140,14 +1140,12 @@ export default function DriverAccountScreen() {
                 color="#D8DCE3"
               />
               <Text style={accountStylesCommon.sectionTitle}>Driver&apos;s License</Text>
-              {hasAccount && (
-                <MaterialCommunityIcons
-                  name={driver?.licenseStatus ? 'check-circle' : 'circle-outline'}
-                  size={22}
-                  color={driver?.licenseStatus ? '#328F7D' : '#8F96A3'}
-                  style={{ marginLeft: 'auto' }}
-                />
-              )}
+              <MaterialCommunityIcons
+                name={driver?.licenseStatus ? 'check-circle' : 'circle-outline'}
+                size={22}
+                color={driver?.licenseStatus ? '#328F7D' : '#8F96A3'}
+                style={{ marginLeft: 'auto' }}
+              />
             </View>
             <MaterialCommunityIcons
               name={licenseExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1193,10 +1191,10 @@ export default function DriverAccountScreen() {
               value={dateOfBirth}
               onChangeText={setDateOfBirth}
             />
-            {hasAccount && !driver?.licenseStatus && (
+            {!driver?.licenseStatus && (
               <Text style={accountStylesCommon.fieldLabel}>
                 Driver's license data is reviewed by Laster. 
-                Once approved, the green checkmark will appear. 
+                Once approved, a green checkmark will appear. 
                 Reviews typically take 1–2 days.
               </Text>
             )}
@@ -1221,14 +1219,12 @@ export default function DriverAccountScreen() {
                 color="#D8DCE3"
               />
               <Text style={accountStylesCommon.sectionTitle}>Insurance</Text>
-              {hasAccount && (
-                <MaterialCommunityIcons
-                  name={driver?.insuranceStatus ? 'check-circle' : 'circle-outline'}
-                  size={22}
-                  color={driver?.insuranceStatus ? '#328F7D' : '#8F96A3'}
-                  style={{ marginLeft: 'auto' }}
-                />
-              )}
+              <MaterialCommunityIcons
+                name={driver?.insuranceStatus ? 'check-circle' : 'circle-outline'}
+                size={22}
+                color={driver?.insuranceStatus ? '#328F7D' : '#8F96A3'}
+                style={{ marginLeft: 'auto' }}
+              />
             </View>
             <MaterialCommunityIcons
               name={insuranceExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1266,13 +1262,13 @@ export default function DriverAccountScreen() {
               keyboardType="numbers-and-punctuation"
               maxLength={10}
             />
-            {hasAccount && !driver?.insuranceStatus && (
+            {!driver?.insuranceStatus && (
               <Text style={accountStylesCommon.fieldLabel}>
                 Insurance data is reviewed by Laster. 
-                Once approved, the green checkmark will appear. 
+                Once approved, a green checkmark will appear. 
                 Reviews typically take 1–2 days.
               </Text>
-            )}            
+            )}
             </>
           )}
         </View>
@@ -1299,7 +1295,7 @@ export default function DriverAccountScreen() {
       )}
 
       {/* Payout Settings */}
-      {hasAccount || accountMode === 'open' && (
+      {(hasAccount || accountMode === 'open') && (
         <View style={[accountStylesCommon.section, 
                       !payoutSettingsExpanded && accountStylesCommon.sectionCollapsed,]}>
           <Pressable
@@ -1314,14 +1310,12 @@ export default function DriverAccountScreen() {
                 color="#D8DCE3"
               />
               <Text style={accountStylesCommon.sectionTitle}>Payout Settings</Text>
-              {hasAccount && (
-                <MaterialCommunityIcons
-                  name={driver?.payoutStatus ? 'check-circle' : 'circle-outline'}
-                  size={22}
-                  color={driver?.payoutStatus ? '#328F7D' : '#8F96A3'}
-                  style={{ marginLeft: 'auto' }}
-                />
-              )}
+              <MaterialCommunityIcons
+                name={driver?.payoutStatus ? 'check-circle' : 'circle-outline'}
+                size={22}
+                color={driver?.payoutStatus ? '#328F7D' : '#8F96A3'}
+                style={{ marginLeft: 'auto' }}
+              />
             </View>
             <MaterialCommunityIcons
               name={payoutSettingsExpanded ? 'chevron-up' : 'chevron-down'}
@@ -1397,40 +1391,6 @@ export default function DriverAccountScreen() {
             in the termination of my account.
           </Text>
         </Pressable>
-      )}
-
-      {/* Rating */}
-      {hasAccount && driver?.rating != null && (
-        <View style={[accountStylesCommon.section, 
-                      !ratingExpanded && accountStylesCommon.sectionCollapsed,]}>
-          <Pressable
-            onPress={() => setRatingExpanded((expanded) => !expanded)}
-            style={accountStylesCommon.sectionHeader}
-          >
-            <View style={[accountStylesCommon.sectionHeading,
-                          !ratingExpanded && accountStylesCommon.sectionHeadingCollapsed,]}>
-              <MaterialCommunityIcons
-                name="star"
-                size={23}
-                color="#D8DCE3"
-              />
-              <Text style={accountStylesCommon.sectionTitle}>Rating</Text>
-            </View>
-            <MaterialCommunityIcons
-              name={ratingExpanded ? 'chevron-up' : 'chevron-down'}
-              size={24}
-              color="#B8BCC4"
-            />
-          </Pressable>
-
-          {ratingExpanded && (
-            <>
-            <Text style={accountStylesCommon.fieldLabel}>
-              {driver.rating.toFixed(1)} / 5
-            </Text>
-            </>
-          )}          
-        </View>
       )}
 
       {/* Trip History */}
@@ -1513,6 +1473,40 @@ export default function DriverAccountScreen() {
             )}
             </>
           )}
+        </View>
+      )}
+
+      {/* Rating */}
+      {hasAccount && driver?.rating != null && (
+        <View style={[accountStylesCommon.section, 
+                      !ratingExpanded && accountStylesCommon.sectionCollapsed,]}>
+          <Pressable
+            onPress={() => setRatingExpanded((expanded) => !expanded)}
+            style={accountStylesCommon.sectionHeader}
+          >
+            <View style={[accountStylesCommon.sectionHeading,
+                          !ratingExpanded && accountStylesCommon.sectionHeadingCollapsed,]}>
+              <MaterialCommunityIcons
+                name="star"
+                size={23}
+                color="#D8DCE3"
+              />
+              <Text style={accountStylesCommon.sectionTitle}>Rating</Text>
+            </View>
+            <MaterialCommunityIcons
+              name={ratingExpanded ? 'chevron-up' : 'chevron-down'}
+              size={24}
+              color="#B8BCC4"
+            />
+          </Pressable>
+
+          {ratingExpanded && (
+            <>
+            <Text style={accountStylesCommon.fieldLabel}>
+              {driver.rating.toFixed(1)} / 5
+            </Text>
+            </>
+          )}          
         </View>
       )}
 
