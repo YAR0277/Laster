@@ -64,6 +64,7 @@ export default function DriverAccountScreen() {
   const [insuranceExpirationDate, setInsuranceExpirationDate] = useState('');
   const [accountMode, setAccountMode] = useState<'login' | 'open'>('login');
   const [certificationAccepted, setCertificationAccepted] = useState(false);
+  const [certificationSelection, setCertificationSelection] = useState(false);
   const hasAccount = supabaseAuthUser !== null && driver !== null;
   const {accountAction,setAccountAction,} = useAccountAction();
   const [payoutLoading, setPayoutLoading] = useState(false);
@@ -244,6 +245,7 @@ export default function DriverAccountScreen() {
       setInsuranceCompany(driver.insuranceCompany);
       setInsuranceExpirationDate(driver.insuranceExpirationDate);
       setCertificationAccepted(driver.certificationAccepted);
+      setCertificationSelection(false);
     } else {
       setFirstName('');
       setLastName('');
@@ -270,7 +272,8 @@ export default function DriverAccountScreen() {
       setAwaitingEmailVerification(false);
       setVerifyingEmail(false);
       setVerificationMessage('');
-      setCertificationAccepted(false);      
+      setCertificationAccepted(false);
+      setCertificationSelection(false);    
       setIsVerifyingVin(false);
       setContactExpanded(false);
       setPickupTruckExpanded(false);
@@ -596,7 +599,6 @@ export default function DriverAccountScreen() {
           insurance_policy: insurancePolicy,
           insurance_company: insuranceCompany,
           insurance_expiration_date: insuranceExpirationDate,
-          certification_accepted: certificationAccepted,
         })
         .eq('driver_id', driver.driverID);
 
@@ -640,8 +642,10 @@ export default function DriverAccountScreen() {
         insurancePolicy,
         insuranceCompany,
         insuranceExpirationDate,
-        certificationAccepted,
       });
+
+      setCertificationAccepted(true);
+      setCertificationSelection(false);
 
       const appMessage = getAppMessage(MESSAGE_CODES.DRIVER_ACCOUNT_UPDATED);
       Alert.alert(appMessage.title, appMessage.message);
@@ -1020,7 +1024,7 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Make</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter vehicle make"
+              placeholder="(e.g. Ford)"
               placeholderTextColor="#888"
               value={make}
               onChangeText={setMake}
@@ -1029,7 +1033,7 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Model</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter vehicle model"
+              placeholder="(e.g. Ranger)"
               placeholderTextColor="#888"
               value={model}
               onChangeText={setModel}
@@ -1038,7 +1042,7 @@ export default function DriverAccountScreen() {
             <Text style={accountStylesCommon.fieldLabel}>Year</Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter vehicle year"
+              placeholder="(e.g. 2017)"
               placeholderTextColor="#888"
               value={year}
               onChangeText={setYear}
@@ -1050,7 +1054,7 @@ export default function DriverAccountScreen() {
             </Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter license plate number"
+              placeholder="(e.g. XYZ-1234)"
               placeholderTextColor="#888"
               value={licensePlateNumber}
               onChangeText={(value) =>
@@ -1065,7 +1069,7 @@ export default function DriverAccountScreen() {
             </Text>
             <TextInput
               style={accountStylesCommon.input}
-              placeholder="Enter registration state (e.g. VA)"
+              placeholder="(e.g. VA)"
               placeholderTextColor="#888"
               value={licensePlateState}
               onChangeText={(value) =>
@@ -1093,12 +1097,12 @@ export default function DriverAccountScreen() {
             />
 
             {vinVerification !== '' && (
-              <Text style={{ color: vinVerification.startsWith('Verified:') ? '#328F7D' : '#D9534F', marginTop: 6 }}>
+              <Text style={{ color: vinVerification.startsWith('Verified:') ? '#328F7D' : '#D9534F', marginTop: 2, marginBottom: 16, }}>
                 {isVerifyingVin ? 'Checking VIN...' : vinVerification}
               </Text>
             )}
 
-            <Text style={accountStylesCommon.fieldLabel}>Vehicle Photo</Text>
+            <Text style={[accountStylesCommon.fieldLabel, { marginTop: 4 }]}>Vehicle Photo</Text>
             <Pressable
               style={accountStyles.photoButton}
               onPress={pickTruckPhoto}
@@ -1117,7 +1121,7 @@ export default function DriverAccountScreen() {
             )}
             </>
           )}
-      </View>
+        </View>
       )}
 
       {/* Driver's License */}
@@ -1189,6 +1193,13 @@ export default function DriverAccountScreen() {
               value={dateOfBirth}
               onChangeText={setDateOfBirth}
             />
+            {hasAccount && !driver?.licenseStatus && (
+              <Text style={accountStylesCommon.fieldLabel}>
+                Driver's license data is reviewed by Laster. 
+                Once approved, the green checkmark will appear. 
+                Reviews typically take 1–2 days.
+              </Text>
+            )}
             </>
           )}
         </View>
@@ -1255,51 +1266,16 @@ export default function DriverAccountScreen() {
               keyboardType="numbers-and-punctuation"
               maxLength={10}
             />
+            {hasAccount && !driver?.insuranceStatus && (
+              <Text style={accountStylesCommon.fieldLabel}>
+                Insurance data is reviewed by Laster. 
+                Once approved, the green checkmark will appear. 
+                Reviews typically take 1–2 days.
+              </Text>
+            )}            
             </>
           )}
         </View>
-      )}
-
-      {/* New Account Certification */}
-      {hasAccount && !certificationAccepted && (
-        <Pressable
-          onPress={() =>
-            setCertificationAccepted((accepted) => !accepted)
-          }
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: certificationAccepted }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            marginTop: 12,
-            marginBottom: 12,
-            gap: 10,
-          }}
-        >
-          <MaterialCommunityIcons
-            name={
-              certificationAccepted
-                ? 'checkbox-marked'
-                : 'checkbox-blank-outline'
-            }
-            size={24}
-            color={certificationAccepted ? '#F59E0B' : '#B8BCC4'}
-          />
-
-          <Text
-            style={{
-              color: '#D8DCE3',
-              fontSize: 14,
-              lineHeight: 21,
-              flex: 1,
-            }}
-          >
-            I certify that the information I have provided is
-            correct. I understand that providing false or 
-            misleading information may have legal consequences and result 
-            in the termination of my account.
-          </Text>
-        </Pressable>
       )}
 
       {/* Update Account */}
@@ -1323,7 +1299,7 @@ export default function DriverAccountScreen() {
       )}
 
       {/* Payout Settings */}
-      {hasAccount && (
+      {hasAccount || accountMode === 'open' && (
         <View style={[accountStylesCommon.section, 
                       !payoutSettingsExpanded && accountStylesCommon.sectionCollapsed,]}>
           <Pressable
@@ -1379,6 +1355,48 @@ export default function DriverAccountScreen() {
             </>
           )}
         </View>
+      )}
+
+      {/* New Account Certification */}
+      {!hasAccount && accountMode === 'open' && (
+        <Pressable
+          onPress={() =>
+            setCertificationAccepted((accepted) => !accepted)
+          }
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: certificationSelection }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            marginTop: 12,
+            marginBottom: 12,
+            gap: 10,
+          }}
+        >
+          <MaterialCommunityIcons
+            name={
+              certificationSelection
+                ? 'checkbox-marked'
+                : 'checkbox-blank-outline'
+            }
+            size={24}
+            color={certificationSelection ? '#F59E0B' : '#B8BCC4'}
+          />
+
+          <Text
+            style={{
+              color: '#D8DCE3',
+              fontSize: 14,
+              lineHeight: 21,
+              flex: 1,
+            }}
+          >
+            I certify that the information I have provided is
+            correct. I understand that providing false or 
+            misleading information may have legal consequences and result 
+            in the termination of my account.
+          </Text>
+        </Pressable>
       )}
 
       {/* Rating */}
