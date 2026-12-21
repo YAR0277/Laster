@@ -87,7 +87,7 @@ export const handle = async (req: Request): Promise<Response> => {
 
     if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !stripeSecretKey) {
       console.error('A required server environment variable is missing.');
-      return jsonResponse({ error: 'The trip or payment service is not configured.' }, 500);
+      return jsonResponse({ error: 'The haul or payment service is not configured.' }, 500);
     }
 
     const authorization = req.headers.get('Authorization');
@@ -120,7 +120,7 @@ export const handle = async (req: Request): Promise<Response> => {
       typeof firstName !== 'string' || !firstName.trim() ||
       typeof phone !== 'string' || !phone.trim()
     ) {
-      return jsonResponse({ error: 'Required trip information is missing.' }, 400);
+      return jsonResponse({ error: 'Required haul information is missing.' }, 400);
     }
 
     if (
@@ -145,7 +145,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse({ error: 'Customer profile not found. Please try again.' }, 403);
     }
     if (!customer.stripe_customer_id || !customer.stripe_payment_method_id) {
-      return jsonResponse({ error: 'Please save a payment card before requesting a trip.' }, 409);
+      return jsonResponse({ error: 'Please save a payment card before requesting a haul.' }, 409);
     }
 
     // Calculate the authoritative driving distance using OSRM.
@@ -203,13 +203,13 @@ export const handle = async (req: Request): Promise<Response> => {
 
     if (settingError || !setting) {
       console.error('Driver payout setting lookup failed:', settingError?.message);
-      return jsonResponse({ error: 'Could not load trip pricing settings.' }, 500);
+      return jsonResponse({ error: 'Could not load haul pricing settings.' }, 500);
     }
 
     const driverPayoutPercent = Number(setting.setting_value);
     if (!Number.isFinite(driverPayoutPercent) || driverPayoutPercent < 0 || driverPayoutPercent > 100) {
       console.error('Invalid driver payout percentage.');
-      return jsonResponse({ error: 'Trip pricing settings are invalid.' }, 500);
+      return jsonResponse({ error: 'Haul pricing settings are invalid.' }, 500);
     }
 
     const payout = Math.round(fare * driverPayoutPercent) / 100;
@@ -255,7 +255,7 @@ export const handle = async (req: Request): Promise<Response> => {
 
     if (insertError || !pendingTrip) {
       console.error('Pending trip insert failed:', insertError?.message);
-      return jsonResponse({ error: 'Could not create the trip.' }, 500);
+      return jsonResponse({ error: 'Could not create the haul.' }, 500);
     }
     pendingTripId = pendingTrip.trip_id;
 
@@ -328,7 +328,7 @@ export const handle = async (req: Request): Promise<Response> => {
         error: updateError?.message,
       });
       return jsonResponse({
-        error: 'Payment was authorized, but the trip could not be published. Please contact support before retrying.',
+        error: 'Payment was authorized, but the haul could not be published. Please contact support before retrying.',
         code: 'payment_authorized_trip_pending',
         tripId: pendingTrip.trip_id,
       }, 500);
@@ -349,7 +349,7 @@ export const handle = async (req: Request): Promise<Response> => {
     }
 
     return jsonResponse(
-      { error: 'An unexpected error occurred while requesting the trip.' },
+      { error: 'An unexpected error occurred while requesting the haul.' },
       500,
     );
   }

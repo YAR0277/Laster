@@ -90,7 +90,7 @@ export const handle = async (req: Request): Promise<Response> => {
     const tripID = body?.tripID;
 
     if (typeof tripID !== 'string' || !tripID.trim()) {
-      return jsonResponse({ error: 'A valid trip ID is required.' }, 400);
+      return jsonResponse({ error: 'A valid haul ID is required.' }, 400);
     }
 
     // Only pending transfers may be processed through this Admin action.

@@ -114,7 +114,7 @@ export const handle = async (req: Request): Promise<Response> => {
     const tripID = body?.tripID;
 
     if (typeof tripID !== 'string' || !tripID.trim()) {
-      return jsonResponse({ error: 'A valid trip ID is required.' }, 400);
+      return jsonResponse({ error: 'A valid haul ID is required.' }, 400);
     }
 
     const admin = createClient(url, serviceKey, {
@@ -135,16 +135,16 @@ export const handle = async (req: Request): Promise<Response> => {
 
     if (tripError) {
       console.error('Trip lookup failed:', tripError.message);
-      return jsonResponse({ error: 'Could not load the trip.' }, 500);
+      return jsonResponse({ error: 'Could not load the haul.' }, 500);
     }
 
     if (!trip) {
-      return jsonResponse({ error: 'Trip not found.' }, 404);
+      return jsonResponse({ error: 'Haul not found.' }, 404);
     }
 
     if (trip.customer_id !== user.id) {
       return jsonResponse(
-        { error: 'You cannot complete this trip.' },
+        { error: 'You cannot complete this haul.' },
         403,
       );
     }
@@ -161,7 +161,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse(
         {
           error:
-            'Only a trip that has arrived at its destination with an authorized payment can be completed.',
+            'Only a haul that has arrived at its destination with an authorized payment can be completed.',
         },
         409,
       );
@@ -172,7 +172,7 @@ export const handle = async (req: Request): Promise<Response> => {
       trip.fare == null
     ) {
       return jsonResponse(
-        { error: 'The trip payment information is incomplete.' },
+        { error: 'The haul payment information is incomplete.' },
         409,
       );
     }
@@ -184,7 +184,7 @@ export const handle = async (req: Request): Promise<Response> => {
       expectedAmount <= 0
     ) {
       return jsonResponse(
-        { error: 'The trip payment amount is invalid.' },
+        { error: 'The haul payment amount is invalid.' },
         409,
       );
     }
@@ -208,7 +208,7 @@ export const handle = async (req: Request): Promise<Response> => {
       );
 
       return jsonResponse(
-        { error: 'The trip payment could not be verified.' },
+        { error: 'The haul payment could not be verified.' },
         409,
       );
     }
@@ -262,7 +262,7 @@ export const handle = async (req: Request): Promise<Response> => {
         return jsonResponse(
           {
             error:
-              'Payment was captured, but the trip update failed. Please retry completion.',
+              'Payment was captured, but the haul update failed. Please retry completion.',
           },
           500,
         );
@@ -282,7 +282,7 @@ export const handle = async (req: Request): Promise<Response> => {
           currentTrip?.payment_status !== 'captured'
         ) {
           return jsonResponse(
-            { error: 'The trip could not be marked completed. Please retry.' },
+            { error: 'The haul could not be marked completed. Please retry.' },
             500,
           );
         }
@@ -303,7 +303,7 @@ export const handle = async (req: Request): Promise<Response> => {
     return jsonResponse(
       {
         error:
-          'Unable to complete the trip payment. Please retry or contact support.',
+          'Unable to complete the haul payment. Please retry or contact support.',
       },
       500,
     );

@@ -55,7 +55,7 @@ export const handle = async (req: Request): Promise<Response> => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
     if (!url || !anonKey || !serviceKey) {
-      return jsonResponse({ error: 'Trip service is not configured.' }, 500);
+      return jsonResponse({ error: 'Haul service is not configured.' }, 500);
     }
 
     const authorization = req.headers.get('Authorization');
@@ -72,7 +72,7 @@ export const handle = async (req: Request): Promise<Response> => {
     const body = await req.json().catch(() => null);
     const tripID = body?.tripID;
     if (typeof tripID !== 'string' || !tripID.trim()) {
-      return jsonResponse({ error: 'A valid trip ID is required.' }, 400);
+      return jsonResponse({ error: 'A valid haul ID is required.' }, 400);
     }
 
     const admin = createClient(url, serviceKey, {
@@ -85,14 +85,14 @@ export const handle = async (req: Request): Promise<Response> => {
       .maybeSingle();
     if (tripError) {
       console.error('Trip lookup failed:', tripError.message);
-      return jsonResponse({ error: 'Could not load the trip.' }, 500);
+      return jsonResponse({ error: 'Could not load the haul.' }, 500);
     }
-    if (!trip) return jsonResponse({ error: 'Trip not found.' }, 404);
+    if (!trip) return jsonResponse({ error: 'Haul not found.' }, 404);
 
     // Only the customer who owns the trip can abort it.
     if (trip.customer_id !== user.id) {
       return jsonResponse(
-        { error: 'You cannot abort this trip.' },
+        { error: 'You cannot abort this haul.' },
         403,
       );
     }
@@ -100,7 +100,7 @@ export const handle = async (req: Request): Promise<Response> => {
     // Customers can abort only trips that have not yet been accepted.
     if (trip.status !== 'Requested') {
       return jsonResponse(
-        { error: 'Only Requested trips can be aborted by the customer.' },
+        { error: 'Only Requested hauls can be aborted by the customer.' },
         409,
       );
     }
@@ -129,7 +129,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse(
         {
           error:
-            'The trip status changed or could not be aborted. Refresh and retry.',
+            'The haul status changed or could not be aborted. Refresh and retry.',
         },
         409,
       );
@@ -251,6 +251,6 @@ export const handle = async (req: Request): Promise<Response> => {
     }
   } catch (error) {
     console.error('Abort-trip failed:', error instanceof Error ? error.message : error);
-    return jsonResponse({ error: 'Unable to release the trip payment authorization. Please retry or contact support.' }, 500);
+    return jsonResponse({ error: 'Unable to release the haul payment authorization. Please retry or contact support.' }, 500);
   }
 };

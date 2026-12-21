@@ -71,7 +71,7 @@ function Transfers() {
 
   return (
     <>
-      <p className="muted" style={{ margin: 0 }}>Money moved from Laster to each driver's Stripe account after a completed trip.</p>
+      <p className="muted" style={{ margin: 0 }}>Money moved from Laster to each driver's Stripe account after a completed haul.</p>
       {transfers ? (
         <div className="grid g4">
           <Stat label="Pending" value={String(count('pending'))} />

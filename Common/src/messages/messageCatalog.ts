@@ -13,7 +13,7 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   },
   'TRP-002': {
     title: 'Location Required',
-    message: 'Please allow location access to accept a trip.',
+    message: 'Please allow location access to accept a haul.',
   },
   'TRP-003': {
     title: 'Location Error',
@@ -21,11 +21,11 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
       'Could not determine your current location. Please try again.',
   },
   'TRP-004': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message: 'Could not load the pickup coordinates.',
   },
   'TRP-005': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message: "The customer's pickup coordinates are missing.",
   },
   'TRP-006': {
@@ -33,19 +33,19 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     message: 'Unable to calculate arrival distance.',
   },
   'TRP-007': {
-    title: 'Trip Not Accepted',
-    message: 'This trip is no longer available.',
+    title: 'Haul Not Accepted',
+    message: 'This haul is no longer available.',
   },
   'TRP-008': {
-    title: 'Trip Not Accepted',
-    message: 'This trip does not have an authorized payment.',
+    title: 'Haul Not Accepted',
+    message: 'This haul does not have an authorized payment.',
   },
   'TRP-009': {
-    title: 'Trip Not Accepted',
-    message: 'You can only accept one trip at a time.',
+    title: 'Haul Not Accepted',
+    message: 'You can only accept one haul at a time.',
   },
   'TRP-010': {
-    title: 'Trip Not Accepted',
+    title: 'Haul Not Accepted',
     message: 'A Laster driver account is required.',
   },
   'TRP-011': {
@@ -54,11 +54,11 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
       'Your driver account is not active. Please check your account status.',
   },
   'TRP-012': {
-    title: 'Trip Not Accepted',
-    message: 'The trip could not be accepted. Refresh and try again.',
+    title: 'Haul Not Accepted',
+    message: 'The haul could not be accepted. Refresh and try again.',
   },
   'TRP-013': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message:
       'An unexpected error occurred while accepting the trip. Please try again.',
   },
@@ -73,12 +73,12 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
       'An unexpected error occurred while reporting arrival.',
   },
   'TRP-016': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message:
       'The trip could not be aborted.',
   },
   'TRP-017': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message:
       'An unexpected error occurred while aborting the trip. Please try again.',
   },
@@ -152,7 +152,7 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   },
   'TRP-034': {
     title: 'Account Error',
-    message: "The driver's current trip could not be checked.",
+    message: "The driver's current haul could not be checked.",
   },
   'TRP-035': {
     title: 'Cannot Delete Account',
@@ -254,32 +254,32 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     message: 'The cargo photo could not be uploaded.',
   },
   'TRP-058': {
-    title: 'Trip Error',
-    message: 'The trip could not be requested.',
+    title: 'Haul Error',
+    message: 'The haul could not be requested.',
   },
   'TRP-059': {
-    title: 'Trip Requested',
-    message: 'Your trip has been requested.',
+    title: 'Haul Requested',
+    message: 'Your haul has been requested.',
   },
   'TRP-060': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message:
       'An unexpected error occurred while requesting your trip. Please try again.',
   },
   'TRP-061': {
-    title: 'Trip Error',
-    message: 'The trip could not be completed.',
+    title: 'Haul Error',
+    message: 'The haul could not be completed.',
   },
   'TRP-062': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message: 'An unexpected error occurred. Please try again.',
   },
   'TRP-063': {
-    title: 'Trip Error',
-    message: 'The trip could not be aborted.',
+    title: 'Haul Error',
+    message: 'The haul could not be aborted.',
   },
   'TRP-064': {
-    title: 'Trip Error',
+    title: 'Haul Error',
     message:
       'An unexpected error occurred while aborting your trip. Please try again.',
   },
@@ -391,7 +391,7 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
   },
   'TRP-090': {
     title: 'Save Error',
-    message: 'Could not save your trip search radius. Please try again.',
+    message: 'Could not save your haul search radius. Please try again.',
   },
   'TRP-091': {
     title: 'Payouts',
@@ -410,15 +410,15 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
     message: 'Unable to submit your payout request. Please try again.',
   },
   'TRP-095': {
-    title: 'Trip Completed',
+    title: 'Haul Completed',
     message: 'Please go to Payouts to review your payout options.',
   },
   'TRP-096': {
     title: 'Pickup Location Changed',
-    message: 'Your pickup location has changed. Please request the trip again.',
+    message: 'Your pickup location has changed. Please request a haul again.',
   },
   'TRP-097': {
-    title: 'Trip Aborted by Driver',
-    message: 'Your driver has aborted the trip.',
+    title: 'Haul Aborted by Driver',
+    message: 'Your driver has aborted the haul.',
   },  
 };

@@ -88,7 +88,7 @@ export const handle = async (req: Request): Promise<Response> => {
     if (tripError) {
       return new Response(
         JSON.stringify({
-          error: `The driver's current trip could not be checked: ${tripError.message}`,
+          error: `The driver's current haul could not be checked: ${tripError.message}`,
         }),
         {
           status: 500,
@@ -103,7 +103,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({
           error:
-            'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.',
+            'You cannot delete your driver account while you have an accepted haul. Please complete or abort your current haul first.',
         }),
         {
           status: 409,

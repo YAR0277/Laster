@@ -50,7 +50,7 @@ export const handle = async (req: Request): Promise<Response> => {
     ) {
       return new Response(
         JSON.stringify({
-          error: 'Trip is not completed or aborted',
+          error: 'Haul is not completed or aborted',
         }),
         {
           status: 400,

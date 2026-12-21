@@ -110,7 +110,7 @@ export const handle = async (req: Request): Promise<Response> => {
     const tripID = body?.tripID;
 
     if (typeof tripID !== 'string' || !tripID.trim()) {
-      return jsonResponse({ error: 'A valid trip ID is required.' }, 400);
+      return jsonResponse({ error: 'A valid haul ID is required.' }, 400);
     }
 
     const admin = createClient(url, serviceKey, {
@@ -133,11 +133,11 @@ export const handle = async (req: Request): Promise<Response> => {
 
     if (tripError) {
       console.error('Trip lookup failed:', tripError.message);
-      return jsonResponse({ error: 'Could not load the trip.' }, 500);
+      return jsonResponse({ error: 'Could not load the haul.' }, 500);
     }
 
     if (!trip) {
-      return jsonResponse({ error: 'Trip not found.' }, 404);
+      return jsonResponse({ error: 'Haul not found.' }, 404);
     }
 
     if (
@@ -145,7 +145,7 @@ export const handle = async (req: Request): Promise<Response> => {
       trip.payment_status !== 'captured'
     ) {
       return jsonResponse(
-        { error: 'The trip must be completed and paid before transfer.' },
+        { error: 'The haul must be completed and paid before transfer.' },
         409,
       );
     }
@@ -157,7 +157,7 @@ export const handle = async (req: Request): Promise<Response> => {
       trip.payout == null
     ) {
       return jsonResponse(
-        { error: 'The trip payment or driver information is incomplete.' },
+        { error: 'The haul payment or driver information is incomplete.' },
         409,
       );
     }
@@ -173,7 +173,7 @@ export const handle = async (req: Request): Promise<Response> => {
       transferAmount > expectedAmount
     ) {
       return jsonResponse(
-        { error: 'The trip payment or transfer amount is invalid.' },
+        { error: 'The haul payment or transfer amount is invalid.' },
         409,
       );
     }
@@ -221,7 +221,7 @@ export const handle = async (req: Request): Promise<Response> => {
       Math.round(Number(ledger.transfer_amount) * 100) !== transferAmount
     ) {
       return jsonResponse(
-        { error: 'The existing transfer record does not match the trip.' },
+        { error: 'The existing transfer record does not match the haul.' },
         409,
       );
     }
@@ -244,7 +244,7 @@ export const handle = async (req: Request): Promise<Response> => {
         trip.stripe_transfer_id !== ledger.stripe_transfer_id
       ) {
         return jsonResponse(
-          { error: 'The trip and transfer ledger IDs do not match.' },
+          { error: 'The haul and transfer ledger IDs do not match.' },
           409,
         );
       }
@@ -289,7 +289,7 @@ export const handle = async (req: Request): Promise<Response> => {
           return jsonResponse(
             {
               error:
-                'The existing transfer could not be verified on the trip record.',
+                'The existing transfer could not be verified on the haul record.',
             },
             500,
           );
@@ -562,7 +562,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse(
         {
           error:
-            'The transfer succeeded, but the trip record could not be synchronized. Please retry.',
+            'The transfer succeeded, but the haul record could not be synchronized. Please retry.',
         },
         500,
       );
@@ -589,7 +589,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse(
         {
           error:
-            'The transfer succeeded, but the trip record could not be verified. Please retry.',
+            'The transfer succeeded, but the haul record could not be verified. Please retry.',
         },
         500,
       );
