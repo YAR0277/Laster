@@ -16,7 +16,6 @@ export type Trip = {
   tripID: string;
   /** The haul code customers and drivers see, e.g. 24GHR7. */
   code: string;
-  displayTripID: number;
   customerID: string | null;
   driverID: string | null;
   customerFirstName: string;
@@ -51,7 +50,6 @@ export type Trip = {
 export type TripRow = {
   trip_id: string;
   code?: string | null;
-  display_trip_id: number;
   customer_id: string | null;
   driver_id: string | null;
   customer_first_name: string;
@@ -82,6 +80,3 @@ export type TripRow = {
   driver_location_at_acceptance_lon: number | null;
 };
 
-export function formatDisplayTripID(displayTripID: number): string {
-  return `LST-${String(displayTripID).padStart(6, '0')}`;
-}

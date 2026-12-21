@@ -4,7 +4,6 @@ export function mapTripRow(row: TripRow): Trip {
   return {
     tripID: row.trip_id,
     code: row.code ?? '',
-    displayTripID: row.display_trip_id,
     customerID: row.customer_id,
     driverID: row.driver_id,
     customerFirstName: row.customer_first_name,
