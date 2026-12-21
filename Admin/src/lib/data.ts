@@ -95,14 +95,14 @@ export async function setDocumentStatus(driverId: string, document: 'license' | 
 
 export async function getTrips(limit = 500) {
   const { data, error } = await supabase.rpc('admin_get_trips', { p_limit: limit })
-  if (error) fail('Could not load trips', error)
+  if (error) fail('Could not load hauls', error)
   return (data ?? []) as Trip[]
 }
 
 export async function getTrip(tripId: string) {
   const { data, error } = await supabase.rpc('admin_get_trip', { p_trip_id: tripId })
-  if (error) fail('Could not load the trip', error)
-  if (!data) throw new Error('Trip not found.')
+  if (error) fail('Could not load the haul', error)
+  if (!data) throw new Error('Haul not found.')
   return data as { trip: Trip; transfer: Omit<Transfer, 'driver_name' | 'trip_status' | 'payment_status'> | null }
 }
 

@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { useAsync } from '../lib/useAsync'
-import { getPricing, savePricing, type ItemSize, type Pricing } from '../lib/data'
+import { getPricing, savePricing, type Pricing } from '../lib/data'
 import { money } from '../lib/format'
 import { ErrorNotice, Loading, Msg, type Message } from '../ui'
-
-const SIZES: { key: ItemSize; label: string }[] = [
-  { key: 'small', label: 'Small' },
-  { key: 'medium', label: 'Medium' },
-  { key: 'large', label: 'Large' },
-  { key: 'xl', label: 'Extra large' },
-]
 
 const dollars = (cents: number) => String(Number(cents) / 100)
 const toCents = (value: string) => Math.max(0, Math.round(parseFloat(value || '0') * 100))
@@ -50,9 +43,8 @@ export default function Settings() {
     void save(next, test ? 'Test fare is on for new hauls.' : 'Production fare is on for new hauls.')
   }
 
-  // Example: 10 miles, large item, no stairs.
+  // Example: 10 miles.
   const ex10 = Math.max(f.base_fare_cents + f.per_mile_cents * 10, f.minimum_fare_cents)
-  const exLarge = ex10 + (f.size_surcharge_cents.large ?? 0)
   const exFee = Math.round((ex10 * fee) / 100)
 
   return (
@@ -91,17 +83,9 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="card stack" style={{ gap: 12 }}>
-          <h2>Size and stairs (dollars)</h2>
-          <div className="notice warn">Not charged yet: these apply once the Rent or Haul screen asks for item size and stairs. With them, the 10-mile example with a large item would be {money(exLarge / 100)}.</div>
-          {SIZES.map((s) => (
-            <label key={s.key}>{s.label} item
-              <input type="number" step="1" min={0} value={dollars(f.size_surcharge_cents[s.key] ?? 0)}
-                onChange={(e) => set({ size_surcharge_cents: { ...f.size_surcharge_cents, [s.key]: toCents(e.target.value) } })} />
-            </label>
-          ))}
-          <label>Stairs (per side)<input type="number" step="1" min={0} value={dollars(f.stairs_surcharge_cents)} onChange={(e) => set({ stairs_surcharge_cents: toCents(e.target.value) })} /></label>
-          <h2 style={{ marginTop: 6 }}>Test pricing</h2>
+        <div className="card stack" style={{ gap: 12, alignContent: 'start' }}>
+          <h2>Test pricing</h2>
+          <p className="small muted" style={{ margin: 0 }}>Used when the fare model is Test.</p>
           <label>Test fare (every haul)<input type="number" step="0.5" min={0.5} value={dollars(f.test_fare_cents)} onChange={(e) => set({ test_fare_cents: Math.max(50, toCents(e.target.value)) })} /></label>
         </div>
       </div>

@@ -57,7 +57,7 @@ export default function Hauls() {
               <tbody>
                 {rows.map((h) => (
                   <tr key={h.trip_id} className="click" onClick={() => nav(`/hauls/${h.trip_id}`)}>
-                    <td className="mono"><b>{h.code ?? '—'}</b></td>
+                    <td className="code"><b>{h.code ?? '—'}</b></td>
                     <td>{h.customer_first_name || '—'}</td>
                     <td>{h.cargo || '—'}</td>
                     <td className="small" title={`${h.from_location ?? ''} → ${h.to_location ?? ''}`}>

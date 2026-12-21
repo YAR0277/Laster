@@ -1,4 +1,4 @@
-// Trip statuses as defined in Common/src/data/Trip.ts.
+// Haul statuses as defined in Common/src/data/Trip.ts.
 export type TripStatus =
   | 'Not submitted'
   | 'Requested'
@@ -52,7 +52,7 @@ export const STATUS_LABEL: Record<TripStatus, string> = {
 
 export const ACTIVE_STATUSES: TripStatus[] = ['Requested', 'Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination']
 
-// The trip life cycle shown as the vertical timeline.
+// The haul life cycle shown as the vertical timeline.
 export const TRIP_STEPS: { status: TripStatus; label: string }[] = [
   { status: 'Requested', label: 'Requested' },
   { status: 'Accepted', label: 'Driver accepted' },

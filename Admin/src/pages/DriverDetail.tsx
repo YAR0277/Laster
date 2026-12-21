@@ -124,7 +124,7 @@ export default function DriverDetail() {
             <tbody>
               {trips.map((t) => (
                 <tr key={t.trip_id} className="click" onClick={() => nav(`/hauls/${t.trip_id}`)}>
-                  <td className="mono"><b>{t.code ?? '—'}</b></td>
+                  <td className="code"><b>{t.code ?? '—'}</b></td>
                   <td>{t.cargo || '—'}</td>
                   <td className="small">{routeLabel(t)}</td>
                   <td><TripBadge status={t.status} /></td>

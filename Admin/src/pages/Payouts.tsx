@@ -109,7 +109,7 @@ function Transfers() {
                 <tr key={t.transfer_id}>
                   <td><span className={`badge ${TONE[t.transfer_status] ?? ''}`}>{t.transfer_status}</span>{t.processing_started_at ? <span className="sub">processing claimed</span> : null}</td>
                   <td><Link to={`/drivers/${t.driver_id}`}><b>{t.driver_name || 'Unknown driver'}</b></Link></td>
-                  <td><Link to={`/hauls/${t.trip_id}`} className="mono">{codes?.get(t.trip_id) || shortId(t.trip_id)}</Link><span className="sub">{t.trip_status ?? '—'} · payment {t.payment_status ?? '—'}</span></td>
+                  <td><Link to={`/hauls/${t.trip_id}`} className="code">{codes?.get(t.trip_id) || shortId(t.trip_id)}</Link><span className="sub">{t.trip_status ?? '—'} · payment {t.payment_status ?? '—'}</span></td>
                   <td><b>{money(t.transfer_amount)}</b></td>
                   <td className="small">{when(t.created_at)}</td>
                   <td className="small">{when(t.transferred_at)}</td>

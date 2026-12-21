@@ -43,7 +43,7 @@ export function Fact({ label, value }: { label: string; value: React.ReactNode }
   )
 }
 
-// Vertical timeline of the trip life cycle: dots joined by a line.
+// Vertical timeline of the haul life cycle: dots joined by a line.
 export function Steps({ status, times = {} }: { status: TripStatus; times?: Partial<Record<TripStatus, string>> }) {
   const current = stepIndex(status)
   return (
