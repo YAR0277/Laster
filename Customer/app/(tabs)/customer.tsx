@@ -199,20 +199,20 @@ export default function RenterScreen() {
 
         // Calculate estimated fare (15-second timeout).
         const { data: fareResult, error: fareError } =
-          await runWithTimeout((signal) =>
-            supabase.functions.invoke('calculate-fare', {
-              body: { miles },
-              signal,
-            })
+          await runWithTimeout(async (signal) =>
+            await supabase
+              .rpc('quote_fare', { p_miles: miles })
+              .abortSignal(signal)
           );
 
         if (cancelled) return;
 
-        if (fareError || typeof fareResult?.fare !== 'number') {
+        const fare = Number(fareResult);
+        if (fareError || fareResult === null || !Number.isFinite(fare)) {
           throw new Error('Fare calculation failed.');
         }
 
-        setRouteFare(fareResult.fare);
+        setRouteFare(fare);
 
       } catch (error) {
         if (cancelled) return;

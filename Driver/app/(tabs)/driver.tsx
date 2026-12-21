@@ -483,40 +483,19 @@ export default function DriverScreen() {
         Alert.alert(appMessage.title, appMessage.message);
         return;
       }
-      // The Edge Function authenticates the driver and performs
+      // The database authenticates the driver and performs
       // the secure, atomic trip acceptance.
-      const { data: acceptance, error } =
-        await supabase.functions.invoke('accept-trip', {
-          body: {
-            tripID,
-            driverLatitude,
-            driverLongitude,
-            arrivalDistance,
-          },
-        });
-        
-      if (
-        error ||
-        acceptance?.error ||
-        acceptance?.status !== 'Accepted'
-      ) {
-        let message =
-          acceptance?.error ??
-          'The trip could not be accepted. Please refresh and try again.';
+      const { data: acceptance, error } = await supabase.rpc('accept_trip', {
+        p_trip_id: tripID,
+        p_driver_lat: driverLatitude,
+        p_driver_lon: driverLongitude,
+        p_distance_to_arrival: arrivalDistance,
+      });
 
-        if (error) {
-          try {
-            const response = error.context;
-            if (response && typeof response.json === 'function') {
-              const details = await response.json();
-              if (typeof details?.error === 'string') {
-                message = details.error;
-              }
-            }
-          } catch {
-            // Keep the fallback message if the response body is unavailable.
-          }
-        }
+      if (error || acceptance?.status !== 'Accepted') {
+        const message =
+          error?.message ||
+          'The trip could not be accepted. Please refresh and try again.';
 
         logDriverEvent('error', 'trip_accept');
         const messageCode = getMessageCode(message);
@@ -579,43 +558,24 @@ export default function DriverScreen() {
     setArrivingTripID(tripID);
 
     try {
-      // Get a fresh location. The Edge Function independently
+      // Get a fresh location. The database independently
       // verifies the 500-meter distance to the appropriate location.
       const position = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
 
-      const { data, error } = await supabase.functions.invoke(
-        'arrive-trip',
-        {
-          body: {
-            tripID,
-            driverLatitude: position.coords.latitude,
-            driverLongitude: position.coords.longitude,
-          },
-        }
-      );
+      const { data, error } = await supabase.rpc('arrive_trip', {
+        p_trip_id: tripID,
+        p_driver_lat: position.coords.latitude,
+        p_driver_lon: position.coords.longitude,
+      });
 
-      if (error || data?.error || data?.status !== expectedStatus) {
+      if (error || data?.status !== expectedStatus) {
         logDriverEvent('error', 'driver_arrival');
 
-        let message =
-          data?.error ??
+        const message =
+          error?.message ||
           'Could not report your arrival. Please try again.';
-
-        if (error) {
-          try {
-            const response = error.context;
-            if (response && typeof response.json === 'function') {
-              const details = await response.json();
-              if (typeof details?.error === 'string') {
-                message = details.error;
-              }
-            }
-          } catch {
-            // Keep the fallback message.
-          }
-        }
 
         const appMessage = getAppMessage(
           MESSAGE_CODES.TRIP_ARRIVAL_NOT_REPORTED,
@@ -677,22 +637,16 @@ export default function DriverScreen() {
     setAbortingTripID(tripID);
 
     try {
-      const { data, error } = await supabase.functions.invoke(
-        'abort-trip-driver',
-        {
-          body: { tripID },
-        }
-      );
+      const { error } = await supabase.rpc('driver_abort_trip', {
+        p_trip_id: tripID,
+      });
 
-      if (error || data?.error) {
-        console.error(
-          'Abort trip error:',
-          error?.message ?? data?.error
-        );
+      if (error) {
+        console.error('Abort trip error:', error.message);
 
         const appMessage = getAppMessage(
           MESSAGE_CODES.TRIP_ABORT_FAILED,
-          data?.error ?? error?.message ?? 'Please try again.'
+          error.message || 'Please try again.'
         );
         Alert.alert(appMessage.title, appMessage.message);
         return;

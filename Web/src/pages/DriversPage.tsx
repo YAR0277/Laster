@@ -28,15 +28,16 @@ function DriversPage() {
       }
 
       try {
+        // Database function get_online_drivers(): approximate positions only.
         const response = await fetch(
-          `${supabaseUrl}/functions/v1/get-online-drivers`,
+          `${supabaseUrl}/rest/v1/rpc/get_online_drivers`,
           {
             method: 'POST',
             headers: {
               apikey: supabaseKey,
-              Authorization: `Bearer ${supabaseKey}`,
               'Content-Type': 'application/json',
             },
+            body: '{}',
           },
         )
 
@@ -44,11 +45,10 @@ function DriversPage() {
           throw new Error(`Location service returned ${response.status}.`)
         }
 
-        const result: { locations?: DriverLocation[] } =
-          await response.json()
+        const result: DriverLocation[] = await response.json()
 
         if (active) {
-          setLocations(result.locations ?? [])
+          setLocations(Array.isArray(result) ? result : [])
           setError(null)
         }
       } catch (err) {

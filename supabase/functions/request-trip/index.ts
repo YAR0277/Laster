@@ -1,5 +1,4 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { calculateFare } from '../common/fare.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -183,26 +182,17 @@ Deno.serve(async (req) => {
 
     const miles = route.distance / 1609.344;
 
-    const { data: fareSetting, error: fareSettingError } = await admin
-      .from('fare_settings')
-      .select('fare_model')
-      .eq('id', true)
-      .single();
+    // The fare model and its settings live in the database (Admin → Settings).
+    const { data: fareValue, error: fareError } = await admin.rpc('fare_for_miles', {
+      p_miles: miles,
+    });
 
-    if (fareSettingError || !fareSetting) {
-      console.error('Fare model lookup failed:', fareSettingError?.message);
-      return jsonResponse({ error: 'Could not load fare settings.' }, 500);
+    const fare = Number(fareValue);
+    if (fareError || !Number.isFinite(fare) || fare <= 0) {
+      console.error('Fare calculation failed:', fareError?.message);
+      return jsonResponse({ error: 'Could not calculate the fare.' }, 500);
     }
 
-    if (
-      fareSetting.fare_model !== 'ProductionFare' &&
-      fareSetting.fare_model !== 'TestFare'
-    ) {
-      console.error('Invalid fare model setting.');
-      return jsonResponse({ error: 'Fare settings are invalid.' }, 500);
-    }
-
-    const fare = calculateFare(miles, fareSetting.fare_model);
     const amountMinor = Math.round(fare * 100);
 
     const { data: setting, error: settingError } = await admin
