@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 export type AccountAction =
   | 'login'
+  | 'open'
+  | 'verify'
   | 'update'
   | 'logout'
   | 'checking-delete'

@@ -1,348 +1,312 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+// Offers: hauls requested near the driver (with the customer's item photo),
+// the driver's active haul, and accepting a haul.
+import { calculateHaversineMiles, getAppMessage, getMessageCode, MESSAGE_CODES } from '@laster/common';
+import type { Trip } from '@laster/common';
+import {
+  Badge,
+  Button,
+  Card,
+  colors,
+  driverStatusLabel,
+  Empty,
+  H1,
+  H2,
+  money,
+  Notice,
+  RemoteImage,
+  Row,
+  routeLabel,
+  Screen,
+  T,
+  timeAgo,
+} from '@laster/common/ui';
+import * as Location from 'expo-location';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
+import MapView, { Circle, Marker } from 'react-native-maps';
 
-import { styles as commonStyles } from '../../../Common/src/components/common';
-import { styles as indexStyles } from '../../components/index';
-import { useDriver } from '../../data/driverProvider';
-import { useTrip } from '../../data/trip';
+import { useDriverLocation } from '@/data/driverLocationProvider';
+import { useDriver } from '@/data/driverProvider';
+import { DEFAULT_TRIP_SEARCH_RADIUS_MILES, getTripSearchRadiusMiles } from '@/data/settings';
+import { useTrip } from '@/data/trip';
+import { ACTIVE_DRIVER_STATUSES, drivingMiles, METERS_PER_MILE } from '@/lib/haul';
+import { logDriverEvent } from '@/lib/logging';
+import { supabase } from '@/lib/supabase';
 
-export default function HomeScreen() {
-  const router = useRouter();
-  const { driver } = useDriver();
-  const { trips, refreshTrips } = useTrip();
-  const [menuVisible, setMenuVisible] = useState(false);
+export default function Offers() {
+  const { trips, setTrips, refreshTrips } = useTrip();
+  const { driver, loading: driverLoading } = useDriver();
+  const { currentLocation, locationPermissionGranted } = useDriverLocation();
+  const [radius, setRadius] = useState(DEFAULT_TRIP_SEARCH_RADIUS_MILES);
+  const [milesToPickup, setMilesToPickup] = useState<Record<string, number | null>>({});
+  const requested = useRef<Set<string>>(new Set());
+  const [acceptingID, setAcceptingID] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const approved = driver?.accountStatus === true;
+  const activeHaul = trips.find((t) => driver && t.driverID === driver.driverID && ACTIVE_DRIVER_STATUSES.includes(t.status));
 
   useFocusEffect(
     useCallback(() => {
+      let live = true;
       void refreshTrips();
-    }, [refreshTrips])
+      if (driver) {
+        void getTripSearchRadiusMiles(driver.driverID).then((r) => {
+          if (live) setRadius(r);
+        });
+      }
+      return () => {
+        live = false;
+      };
+    }, [driver, refreshTrips]),
   );
 
-  const completedTrips = trips.filter(
-    (trip) =>
-      driver !== null &&
-      trip.driverID === driver.driverID &&
-      trip.status === 'Completed'
-  );
+  const here = currentLocation ? { latitude: currentLocation.latitude, longitude: currentLocation.longitude } : null;
+  const offers = trips
+    .filter((t) => {
+      if (t.status !== 'Requested' || !here || t.tripFromLat == null || t.tripFromLon == null) return false;
+      return calculateHaversineMiles(here.latitude, here.longitude, t.tripFromLat, t.tripFromLon) <= radius;
+    })
+    .sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
+  const offerKey = offers.map((o) => o.tripID).join('|');
 
-  const payouts = completedTrips
-    .map((trip) => trip.payout)
-    .filter(
-      (payout): payout is number =>
-        typeof payout === 'number' && Number.isFinite(payout)
+  // Driving distance to each offer's pickup, worked out once per offer.
+  useEffect(() => {
+    if (!here || activeHaul) return;
+    for (const o of offers) {
+      if (requested.current.has(o.tripID) || o.tripFromLat == null || o.tripFromLon == null) continue;
+      requested.current.add(o.tripID);
+      const pickup = { latitude: o.tripFromLat, longitude: o.tripFromLon };
+      drivingMiles(here, pickup)
+        .then((mi) => setMilesToPickup((m) => ({ ...m, [o.tripID]: mi })))
+        .catch(() => setMilesToPickup((m) => ({ ...m, [o.tripID]: null })));
+    }
+  }, [offerKey, !!here, !!activeHaul]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const accept = async (trip: Trip) => {
+    if (!driver || acceptingID) return;
+    if (!driver.accountStatus) {
+      const m = getAppMessage(MESSAGE_CODES.TRIP_ACCOUNT_NOT_APPROVED);
+      Alert.alert(m.title, m.message);
+      return;
+    }
+    setAcceptingID(trip.tripID);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        const m = getAppMessage(MESSAGE_CODES.TRIP_LOCATION_REQUIRED);
+        Alert.alert(m.title, m.message);
+        return;
+      }
+      let me = here;
+      if (!me) {
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        me = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      }
+      if (trip.tripFromLat == null || trip.tripFromLon == null) {
+        const m = getAppMessage(MESSAGE_CODES.TRIP_PICKUP_COORDINATES_MISSING);
+        Alert.alert(m.title, m.message);
+        return;
+      }
+      let arrivalMiles: number;
+      try {
+        arrivalMiles = await drivingMiles(me, { latitude: trip.tripFromLat, longitude: trip.tripFromLon });
+      } catch (e) {
+        const m = getAppMessage(MESSAGE_CODES.TRIP_ARRIVAL_DISTANCE_ERROR, e instanceof Error ? e.message : undefined);
+        Alert.alert(m.title, m.message);
+        return;
+      }
+      // The database checks the driver and accepts the haul atomically.
+      const { data, error } = await supabase.rpc('accept_trip', {
+        p_trip_id: trip.tripID,
+        p_driver_lat: me.latitude,
+        p_driver_lon: me.longitude,
+        p_distance_to_arrival: arrivalMiles,
+      });
+      if (error || data?.status !== 'Accepted') {
+        logDriverEvent('error', 'trip_accept');
+        const message = error?.message || 'The haul could not be accepted. Pull down to refresh and try again.';
+        const code = getMessageCode(message);
+        const m = getAppMessage(code);
+        Alert.alert(m.title, code === MESSAGE_CODES.TRIP_ACCEPTANCE_FAILED ? message : m.message);
+        void refreshTrips();
+        return;
+      }
+      logDriverEvent('info', 'trip_accept');
+      setTrips((all) =>
+        all.map((t) =>
+          t.tripID === trip.tripID
+            ? {
+                ...t,
+                status: 'Accepted',
+                driverID: driver.driverID,
+                driverFirstName: driver.firstName,
+                truck: `${driver.make} ${driver.model}`,
+                truckPhoto: driver.truckPhoto,
+                driverLocationAtAcceptance: { lat: me.latitude, lon: me.longitude },
+                distanceToArrival: arrivalMiles,
+              }
+            : t,
+        ),
+      );
+      router.push(`/haul/${trip.tripID}`);
+    } catch {
+      logDriverEvent('error', 'trip_accept');
+      const m = getAppMessage(MESSAGE_CODES.TRIP_ACCEPTANCE_UNEXPECTED_ERROR);
+      Alert.alert(m.title, m.message);
+    } finally {
+      setAcceptingID(null);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refreshTrips();
+    setRefreshing(false);
+  };
+
+  if (!driverLoading && !driver) {
+    return (
+      <Screen>
+        <H1 style={{ marginTop: 8 }}>Offers</H1>
+        <Empty title="Log in to see hauls" sub="Hauls requested near you show up here.">
+          <Button title="Log in or open an account" onPress={() => router.push('/account')} />
+        </Empty>
+      </Screen>
     );
-
-  const distances = completedTrips
-    .map((trip) => trip.distance)
-    .filter(
-      (distance): distance is number =>
-        typeof distance === 'number' &&
-        Number.isFinite(distance)
-    );
-
-  const averagePayout =
-    payouts.length > 0
-      ? payouts.reduce((sum, payout) => sum + payout, 0) /
-        payouts.length
-      : null;
-
-  const averageDistance =
-    distances.length > 0
-      ? distances.reduce((sum, distance) => sum + distance, 0) /
-        distances.length
-      : null;
+  }
+  if (!driver) return null;
 
   return (
-    <ScrollView
-      style={commonStyles.container}
-      contentContainerStyle={commonStyles.contentContainer}
-    >
-      {/* Header */}
-      <View style={indexStyles.header}>
-        <Pressable
-        style={indexStyles.headerSide}
-        onPress={() => setMenuVisible(true)}
-        >
-        <MaterialCommunityIcons
-            name="menu"
-            size={28}
-            color="#B8BCC4"
-        />
-        </Pressable>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+      <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+        <H1>Offers</H1>
+        <T muted small>Hi {driver.firstName}</T>
+      </Row>
 
-        <View style={indexStyles.headerBrand}>
-          <Image
-            source={require('../../../Common/assets/branding/laster-driver-icon-transparent.png')}
-            style={indexStyles.headerLogo}
-          />
-          <Text style={indexStyles.headerTitle}>Laster Driver</Text>
-        </View>
+      {!approved ? (
+        <Card>
+          <Badge text="Not approved yet" color={colors.warn} bg={colors.warnSoft} />
+          <T>You can accept hauls once all three are done:</T>
+          <View style={{ gap: 2 }}>
+            <Check ok={driver.licenseStatus} label="Driver's license approved by Laster" />
+            <Check ok={driver.insuranceStatus} label="Insurance approved by Laster" />
+            <Check ok={driver.payoutStatus} label="Payouts set up" />
+          </View>
+          <Row>
+            <Button small kind="secondary" title="Account" onPress={() => router.push('/account')} />
+            {!driver.payoutStatus ? <Button small title="Set up payouts" onPress={() => router.push('/earnings')} /> : null}
+          </Row>
+        </Card>
+      ) : null}
 
-        <Pressable
-          style={indexStyles.headerSide}
-          onPress={() => router.push('/driver_account')}
-        >
-          <MaterialCommunityIcons
-            name={driver ? 'account-check' : 'account-outline'}
-            size={30}
-            color={driver ? '#F59E0B' : '#B8BCC4'}
-          />
+      {locationPermissionGranted === false ? (
+        <Notice kind="danger" text="Allow location access in your phone's settings to see hauls near you." />
+      ) : null}
 
-          {driver && (
-            <Text
-              style={{
-                color: '#B8BCC4',
-                fontSize: 11,
-                marginTop: 2,
-              }}
-            >
-              {driver.firstName}
+      {activeHaul ? (
+        <Pressable onPress={() => router.push(`/haul/${activeHaul.tripID}`)}>
+          <Card style={{ backgroundColor: colors.ink }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Badge text={driverStatusLabel(activeHaul.status)} color={colors.ink} bg={colors.brand} />
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{money(activeHaul.payout)}</Text>
+            </Row>
+            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>{activeHaul.cargo}</Text>
+            <Text style={{ color: '#D1D5DB' }}>
+              {routeLabel(activeHaul.from, activeHaul.to)} · Tap to open your haul →
             </Text>
-          )}
+          </Card>
         </Pressable>
+      ) : null}
+
+      {approved && !activeHaul && here ? (
+        <View style={{ height: 200, borderRadius: 18, overflow: 'hidden' }}>
+          <MapView
+            style={{ flex: 1 }}
+            showsUserLocation
+            region={{ ...here, latitudeDelta: Math.max(0.2, radius / 35), longitudeDelta: Math.max(0.2, radius / 35) }}
+          >
+            <Circle center={here} radius={radius * METERS_PER_MILE} strokeColor={colors.brand} fillColor="rgba(242,107,29,0.06)" />
+            {offers.map((o) =>
+              o.tripFromLat != null && o.tripFromLon != null ? (
+                <Marker key={o.tripID} coordinate={{ latitude: o.tripFromLat, longitude: o.tripFromLon }}>
+                  <View style={{ backgroundColor: colors.brand, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{money(o.payout)}</Text>
+                  </View>
+                </Marker>
+              ) : null,
+            )}
+          </MapView>
+        </View>
+      ) : null}
+
+      {approved && !activeHaul ? (
+        <View style={{ gap: 12 }}>
+          <H2>{offers.length ? `${offers.length} haul${offers.length > 1 ? 's' : ''} within ${radius} mi` : 'Hauls near you'}</H2>
+          {offers.length === 0 ? (
+            <Empty
+              title={here ? 'No hauls right now' : 'Finding your location…'}
+              sub="New hauls appear here automatically. You can change your radius on the Account tab."
+            />
+          ) : null}
+          {offers.map((o) => (
+            <OfferCard
+              key={o.tripID}
+              haul={o}
+              miles={milesToPickup[o.tripID]}
+              busy={acceptingID === o.tripID}
+              disabled={acceptingID !== null}
+              onAccept={() => accept(o)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+function OfferCard({ haul: o, miles, busy, disabled, onAccept }: {
+  haul: Trip;
+  miles: number | null | undefined;
+  busy: boolean;
+  disabled: boolean;
+  onAccept: () => void;
+}) {
+  const rate = o.payout != null && o.distance ? o.payout / o.distance : null;
+  return (
+    <Card>
+      <Row gap={12} style={{ alignItems: 'flex-start' }}>
+        <RemoteImage uri={o.cargoPhoto} style={{ width: 92, height: 92, borderRadius: 12 }} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ fontSize: 24, fontWeight: '900', color: colors.ink }}>{money(o.payout)}</Text>
+          <T bold numberOfLines={2}>{o.cargo || 'Item'}</T>
+          {o.code ? <T small muted>#{o.code}</T> : null}
+        </View>
+      </Row>
+      <View style={{ gap: 2 }}>
+        <T small>
+          <T small bold>{miles === undefined ? '…' : miles === null ? '—' : `${miles.toFixed(1)} mi`}</T> to pickup
+        </T>
+        <T small>
+          <T small bold>{o.distance != null ? `${o.distance.toFixed(1)} mi` : '…'}</T> haul
+          {rate != null ? ` · ${money(rate)}/mi` : ''}
+        </T>
+        <T small muted>{routeLabel(o.from, o.to)}</T>
       </View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Badge text="ASAP" color={colors.success} bg={colors.successSoft} />
+        <T small muted>posted {timeAgo(o.requestedAt)}</T>
+      </Row>
+      <Button title="Accept haul" onPress={onAccept} loading={busy} disabled={disabled} />
+    </Card>
+  );
+}
 
-    <Modal
-    visible={menuVisible}
-    transparent
-    animationType="fade"
-    onRequestClose={() => setMenuVisible(false)}
-    >
-    <Pressable
-        style={{
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.55)',
-        flexDirection: 'row',
-        }}
-        onPress={() => setMenuVisible(false)}
-    >
-        <Pressable
-          style={{
-            width: 270,
-            alignSelf: 'flex-start',
-            backgroundColor: '#303641',
-            paddingHorizontal: 16,
-            paddingTop: 20,
-            paddingBottom: 12,
-          }}
-          onPress={(event) => event.stopPropagation()}
-        >
-        <Text
-            style={{
-            color: '#F5F5F5',
-            fontSize: 20,
-            fontWeight: '500',
-            marginBottom: 24,
-            }}
-        >
-            Laster Driver
-        </Text>
-
-        <Pressable
-        onPress={() => {
-            setMenuVisible(false);
-            router.push('/(tabs)/driver');
-        }}
-        style={{
-            paddingVertical: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-        }}
-        >
-        <MaterialCommunityIcons
-            name="car-pickup"
-            size={24}
-            color="#B8BCC4"
-        />
-        <Text
-            style={{
-            color: '#F5F5F5',
-            fontSize: 16,
-            marginLeft: 14,
-            }}
-        >
-            Drive
-        </Text>
-        </Pressable>
-
-        <Pressable
-            onPress={() => {
-            setMenuVisible(false);
-            router.push('/driver_account');
-            }}
-            style={{ paddingVertical: 16, flexDirection: 'row', alignItems: 'center' }}
-        >
-            <MaterialCommunityIcons
-            name="account-outline"
-            size={24}
-            color="#B8BCC4"
-            />
-            <Text style={{ color: '#F5F5F5', fontSize: 16, marginLeft: 14 }}>
-            Account
-            </Text>
-        </Pressable>
-
-        <Pressable
-            onPress={() => {
-            setMenuVisible(false);
-            router.push('/settings');
-            }}
-            style={{ paddingVertical: 16, flexDirection: 'row', alignItems: 'center' }}
-        >
-            <MaterialCommunityIcons
-            name="cog-outline"
-            size={24}
-            color="#B8BCC4"
-            />
-            <Text style={{ color: '#F5F5F5', fontSize: 16, marginLeft: 14 }}>
-            Settings
-            </Text>
-        </Pressable>
-        </Pressable>
-        <View style={{ flex: 1 }} />
-    </Pressable>
-    </Modal>
-
-      {/* Home actions */}
-      <View style={indexStyles.quickCard}>
-        <Text style={indexStyles.quickSubtitle}>
-          Want to earn money with your pickup?
-        </Text>
-
-        <View style={indexStyles.quickSeparator} />
-
-        <View style={indexStyles.quickButtons}>
-          <Pressable
-            style={[
-              indexStyles.quickButton,
-              indexStyles.rentPickupButton,
-            ]}
-            onPress={() => router.push('/(tabs)/driver')}
-          >
-            <MaterialCommunityIcons
-              name="car-pickup"
-              size={28}
-              color="#FFFFFF"
-            />
-            <Text style={indexStyles.quickButtonText}>Go Online</Text>
-            <Text style={indexStyles.quickButtonSubtitle}>
-              Find available trips
-            </Text>
-            <MaterialCommunityIcons
-              name="arrow-right"
-              size={26}
-              color="#FFFFFF"
-            />
-          </Pressable>
-
-          <Pressable
-            style={[
-              indexStyles.quickButton,
-              indexStyles.driveWithLasterButton,
-            ]}
-            onPress={() => router.push('/driver_account')}
-          >
-            <MaterialCommunityIcons
-              name="account-outline"
-              size={28}
-              color="#FFFFFF"
-            />
-            <Text style={indexStyles.quickButtonText}>
-              Become a Driver
-            </Text>
-            <Text style={indexStyles.quickButtonSubtitle}>
-              Log in or manage your account
-            </Text>
-            <MaterialCommunityIcons
-              name="arrow-right"
-              size={26}
-              color="#FFFFFF"
-            />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Statistics */}
-      <View style={indexStyles.homeCard}>
-        <View style={indexStyles.statRow}>
-          <View
-            style={[
-              indexStyles.statIconCircle,
-              indexStyles.customerIcon,
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="account-check-outline"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>ACCOUNT STATUS</Text>
-              <Text style={indexStyles.statValue}>
-                {driver
-                  ? driver.accountStatus === true
-                    ? 'Active'
-                    : 'Pending'
-                  : '—'}
-              </Text>
-          </View>
-        </View>
-
-        <View style={indexStyles.statSeparator} />
-
-        <View style={indexStyles.statRow}>
-          <View
-            style={[
-              indexStyles.statIconCircle,
-              indexStyles.customerIcon,
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="cash-multiple"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>MY AVERAGE PAYOUT</Text>
-            <Text style={indexStyles.statValue}>
-              {averagePayout !== null
-                ? `$${averagePayout.toFixed(2)}`
-                : '—'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={indexStyles.statSeparator} />
-
-        <View style={indexStyles.statRow}>
-          <View
-            style={[
-              indexStyles.statIconCircle,
-              indexStyles.customerIcon,
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="road-variant"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>
-              MY AVERAGE DISTANCE
-            </Text>
-            <Text style={indexStyles.statValue}>
-              {averageDistance !== null
-                ? `${averageDistance.toFixed(1)} mi`
-                : '—'}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </ScrollView>
+function Check({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <T small style={{ color: ok ? colors.success : colors.muted }}>
+      {ok ? '✓' : '○'} {label}
+    </T>
   );
 }

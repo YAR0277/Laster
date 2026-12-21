@@ -139,7 +139,7 @@ export default function AuthCallbackScreen() {
 
         setMessage('Email verified. Your Laster Driver account has been created.');
 
-        router.replace('/(tabs)/driver_account');
+        router.replace('/account');
       } catch (error) {
         console.error('Email verification callback failed:', error);
 

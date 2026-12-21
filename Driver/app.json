@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "lasterdriver",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.laster.driver"
@@ -34,7 +34,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "LasterDriver needs camera access to photograph driver documents."
+          "cameraPermission": "Laster Driver uses the camera for your truck photo and to photograph items at pickup and drop-off.",
+          "photosPermission": "Laster Driver uses your photos for your truck photo."
         }
       ],
       [
@@ -42,7 +43,7 @@
         {
           "isAndroidForegroundServiceEnabled": true,
           "isIosBackgroundLocationEnabled": true,
-          "locationWhenInUsePermission": "Laster Driver uses your location to share your position with customers during trips.",
+          "locationWhenInUsePermission": "Laster Driver uses your location to find hauls near you and to share your position with customers during a haul.",
           "locationAlwaysAndWhenInUsePermission": "Laster Driver uses your location in the background so customers can see your location while you use other apps."
         }
       ],
