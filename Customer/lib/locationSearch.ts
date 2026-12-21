@@ -10,17 +10,13 @@ export type SearchResult = {
   name: string;
   full_address?: string;
   place_formatted?: string;
+  address?: string;
+  /** Meters from the origin we sent (closest first). */
+  distance?: number;
 };
 
 const MAPBOX_TOKEN =
   process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
-
-  console.log(
-  'Mapbox token loaded:',
-  !!MAPBOX_TOKEN,
-  'length:',
-  MAPBOX_TOKEN?.length
-);
 
 export const createSessionToken = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -43,7 +39,13 @@ export const searchLocations = async (
   const params = new URLSearchParams({
     q: searchText,
     session_token: sessionToken,
-    ...(proximity && {proximity: `${proximity.longitude},${proximity.latitude}`,}),
+    country: 'us',
+    limit: '8',
+    ...(proximity && {
+      proximity: `${proximity.longitude},${proximity.latitude}`,
+      // With an origin, Mapbox returns each suggestion's distance.
+      origin: `${proximity.longitude},${proximity.latitude}`,
+    }),
     access_token: MAPBOX_TOKEN,
   });
 
@@ -59,8 +61,15 @@ if (!response.ok) {
 }
 
   const data = await response.json();
+  const suggestions: SearchResult[] = data.suggestions ?? [];
 
-  return data.suggestions ?? [];
+  // Closest first, so "Walgreens" lists the nearby stores before far ones.
+  return suggestions
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) =>
+      (a.s.distance ?? Number.MAX_VALUE) - (b.s.distance ?? Number.MAX_VALUE) || a.i - b.i
+    )
+    .map(({ s }) => s);
 };
 
 export const retrieveLocation = async (

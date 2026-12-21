@@ -1,305 +1,75 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { styles as commonStyles } from '../../../Common/src/components/common';
-import CustomerAccountButton from '../../components/CustomerAccountButton';
-import { styles as indexStyles } from '../../components/index';
-import { useAuth } from '../../data/auth';
-import { supabase } from '../../lib/supabase';
+// Home: request a haul, hauls in progress, and what fits.
+import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, Screen, T, WHAT_FITS } from '@laster/common/ui';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { RefreshControl, View } from 'react-native';
 
-export default function HomeScreen() {
-  const router = useRouter();
-  const [menuVisible, setMenuVisible] = useState(false);
-  const [averageFare, setAverageFare] = useState<number | null>(null);
-  const [averageDistance, setAverageDistance] = useState<number | null>(null);
-  const { user } = useAuth();
-  
-  useEffect(() => {
-    const customerID = user?.id;
-    let cancelled = false;
+import { HaulRow } from '@/components/HaulRow';
+import { useCustomer } from '@/data/customer';
+import { useTrip } from '@/data/trip';
 
-    if (!customerID) {
-      setAverageFare(null);
-      return;
-    }
+export default function Home() {
+  const { customer } = useCustomer();
+  const { trips, refreshTrips } = useTrip();
+  const [refreshing, setRefreshing] = useState(false);
 
-    const loadAverageFare = async () => {
-      const { data, error } = await supabase
-        .from('trips')
-        .select('fare')
-        .eq('customer_id', customerID)
-        .not('fare', 'is', null);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshTrips();
+    }, [refreshTrips])
+  );
 
-      if (error) {
-        console.error('Average fare load error:', error.message);
-        return;
-      }
-
-      const fares = data
-        .map((trip) => trip.fare)
-        .filter(
-          (fare): fare is number =>
-            typeof fare === 'number' && Number.isFinite(fare)
-        );
-
-      if (!cancelled) {
-        setAverageFare(
-          fares.length > 0
-            ? fares.reduce((sum, fare) => sum + fare, 0) / fares.length
-            : null
-        );
-      }
-    };
-
-    void loadAverageFare();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
-  useEffect(() => {
-    const customerID = user?.id;
-    let cancelled = false;
-
-    if (!customerID) {
-      setAverageDistance(null);
-      return;
-    }
-    
-    const loadAverageDistance = async () => {
-      const { data, error } = await supabase
-        .from('trips')
-        .select('distance')
-        .eq('customer_id', customerID)
-        .not('distance', 'is', null);
-
-      if (error) {
-        console.error('Average distance load error:', error.message);
-        return;
-      }
-
-      const distances = data
-        .map((trip) => trip.distance)
-        .filter(
-          (distance): distance is number =>
-            typeof distance === 'number' && Number.isFinite(distance)
-        );
-
-      if (!cancelled) {
-        setAverageDistance(
-          distances.length > 0
-            ? distances.reduce((sum, distance) => sum + distance, 0) /
-                distances.length
-            : null
-        );
-      }
-    };
-
-    void loadAverageDistance();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
-  const closeMenu = () => setMenuVisible(false);
+  const active = trips
+    .filter((t) => ACTIVE_HAUL_STATUSES.includes(t.status))
+    .sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
 
   return (
-    <ScrollView
-      style={commonStyles.container}
-      contentContainerStyle={commonStyles.contentContainer}
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await refreshTrips();
+            setRefreshing(false);
+          }}
+        />
+      }
     >
-      {/* Header */}
-      <View style={indexStyles.header}>
-        <Pressable
-          style={indexStyles.headerSide}
-          onPress={() => setMenuVisible(true)}
-        >
-          <MaterialCommunityIcons
-            name="menu"
-            size={28}
-            color="#B8BCC4"
-          />
-        </Pressable>
-
-        <View style={indexStyles.headerBrand}>
-          <Image
-            source={require('../../../Common/assets/branding/laster-icon-transparent.png')}
-            style={indexStyles.headerLogo}
-          />
-          <Text style={indexStyles.headerTitle}>Laster</Text>
-        </View>
-        <CustomerAccountButton style={indexStyles.headerSide} />
+      <View style={{ gap: 4, marginTop: 8 }}>
+        <T muted>{customer?.firstName ? `Hi ${customer.firstName}` : 'Hi there'}</T>
+        <H1>What needs moving?</H1>
       </View>
 
-      {/* Main actions */}
-      <View style={indexStyles.quickCard}>
-        <Text style={indexStyles.quickSubtitle}>Get started with Laster</Text>
+      <Card style={{ backgroundColor: colors.ink, gap: 14 }}>
+        <H2 style={{ color: '#fff' }}>Get a truck, fast</H2>
+        <T style={{ color: '#D1D5DB' }}>
+          Snap a photo of your item, tell us where it’s going, and a local driver with a pickup truck hauls it.
+        </T>
+        <Button title="Request a haul" onPress={() => router.push(customer ? '/new' : '/account')} />
+        {!customer ? <T small style={{ color: '#D1D5DB' }}>Log in or open an account first.</T> : null}
+      </Card>
 
-        <View style={indexStyles.quickSeparator} />
-
-        <View style={indexStyles.quickButtons}>
-          {/* Rent a Pickup */}
-          <Pressable
-            style={[
-              indexStyles.quickButton,
-              indexStyles.rentPickupButton,
-            ]}
-            onPress={() => router.push('/customer')}
-          >
-            <MaterialCommunityIcons
-              name="car-pickup"
-              size={28}
-              color="#FFFFFF"
-            />
-
-            <Text style={indexStyles.quickButtonText}>Rent a Pickup</Text>
-            <Text style={indexStyles.quickButtonSubtitle}>
-              Need a pickup truck and driver?
-            </Text>
-
-            <MaterialCommunityIcons
-              name="arrow-right"
-              size={26}
-              color="#FFFFFF"
-            />
-          </Pressable>
-
-          {/* Open an Account */}
-          <Pressable
-            style={[
-              indexStyles.quickButton,
-              indexStyles.driveWithLasterButton,
-            ]}
-            onPress={() => router.push('/customer_account')}
-          >
-            <MaterialCommunityIcons
-              name="account-outline"
-              size={28}
-              color="#FFFFFF"
-            />
-
-            <Text style={indexStyles.quickButtonText}>Open an Account</Text>
-            <Text style={indexStyles.quickButtonSubtitle}>
-              Manage your Laster account.
-            </Text>
-
-            <MaterialCommunityIcons
-              name="arrow-right"
-              size={26}
-              color="#FFFFFF"
-            />
-          </Pressable>
+      {active.length > 0 ? (
+        <View style={{ gap: 10 }}>
+          <H2>In progress</H2>
+          {active.map((h) => (
+            <HaulRow key={h.tripID} haul={h} />
+          ))}
         </View>
+      ) : null}
+
+      <View style={{ gap: 10 }}>
+        <H2>What fits</H2>
+        <Card style={{ gap: 6 }}>
+          <T bold>One pickup-truck load</T>
+          <T small muted>{WHAT_FITS}</T>
+          <T small muted>Examples: chair, dresser, TV, boxes, bike, grill, mattress.</T>
+        </Card>
+        <T small muted>
+          Laster drivers load and haul solo. For items over ~150 lb, plan to help load or have a friend on hand.
+        </T>
       </View>
-
-      {/* Statistics */}
-      <View style={indexStyles.homeCard}>
-        <View style={indexStyles.statRow}>
-          <View style={[indexStyles.statIconCircle, indexStyles.customerIcon]}>
-            <MaterialCommunityIcons
-              name="database-outline"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>MY AVERAGE FARE</Text>
-            <Text style={indexStyles.statValue}>
-              {averageFare !== null ? `$${averageFare.toFixed(2)}` : '—'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={indexStyles.statSeparator} />
-
-        <View style={indexStyles.statRow}>
-          <View style={[indexStyles.statIconCircle, indexStyles.customerIcon]}>
-            <MaterialCommunityIcons
-              name="road-variant"
-              size={22}
-              color="#B8BCC4"
-            />
-          </View>
-
-          <View style={indexStyles.statContent}>
-            <Text style={indexStyles.statLabel}>MY AVERAGE DISTANCE</Text>
-            <Text style={indexStyles.statValue}>
-              {averageDistance !== null
-                ? `${averageDistance.toFixed(1)} mi`
-                : '—'}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Navigation menu */}
-      <Modal
-        visible={menuVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeMenu}
-      >
-        <Pressable
-          style={indexStyles.menuOverlay}
-          onPress={closeMenu}
-        >
-          <Pressable
-            style={indexStyles.menu}
-            onPress={(event) => event.stopPropagation()}
-          >
-            <Text style={indexStyles.menuTitle}>Laster</Text>
-
-            <Pressable
-              style={indexStyles.menuItem}
-              onPress={() => {
-                closeMenu();
-                router.push('/customer');
-              }}
-            >
-              <MaterialCommunityIcons
-                name="car-pickup"
-                size={22}
-                color="#B8BCC4"
-              />
-              <Text style={indexStyles.menuItemText}>Rent</Text>
-            </Pressable>
-
-            <Pressable
-              style={indexStyles.menuItem}
-              onPress={() => {
-                closeMenu();
-                router.push('/customer_account');
-              }}
-            >
-              <MaterialCommunityIcons
-                name="account-outline"
-                size={22}
-                color="#B8BCC4"
-              />
-              <Text style={indexStyles.menuItemText}>Account</Text>
-            </Pressable>
-
-            <Pressable
-              style={indexStyles.menuItem}
-              onPress={() => {
-                closeMenu();
-                router.push('/settings');
-              }}
-            >
-              <MaterialCommunityIcons
-                name="cog-outline"
-                size={22}
-                color="#B8BCC4"
-              />
-              <Text style={indexStyles.menuItemText}>Settings</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </ScrollView>
+    </Screen>
   );
 }

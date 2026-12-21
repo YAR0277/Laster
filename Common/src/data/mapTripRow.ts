@@ -3,6 +3,7 @@ import type { Trip, TripRow } from './Trip';
 export function mapTripRow(row: TripRow): Trip {
   return {
     tripID: row.trip_id,
+    code: row.code ?? '',
     displayTripID: row.display_trip_id,
     customerID: row.customer_id,
     driverID: row.driver_id,
@@ -18,6 +19,8 @@ export function mapTripRow(row: TripRow): Trip {
     toLongitude: row.trip_to_lon,    
     cargo: row.cargo,
     cargoPhoto: row.cargo_photo,
+    loadedPhoto: row.loaded_photo ?? '',
+    deliveredPhoto: row.delivered_photo ?? '',
     phone: row.phone,
     payment: row.payment,
     distance: row.distance,

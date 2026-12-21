@@ -14,6 +14,8 @@ export type DriverLocationAtAcceptance = {
 
 export type Trip = {
   tripID: string;
+  /** The haul code customers and drivers see, e.g. 24GHR7. */
+  code: string;
   displayTripID: number;
   customerID: string | null;
   driverID: string | null;
@@ -29,6 +31,10 @@ export type Trip = {
   toLongitude: number | null;
   cargo: string;
   cargoPhoto: string;
+  /** Driver's photo of the item loaded at pickup (public URL, '' if none). */
+  loadedPhoto: string;
+  /** Driver's photo of the item delivered at drop-off (public URL, '' if none). */
+  deliveredPhoto: string;
   phone: string;
   payment: string;
   distance: number | null;
@@ -44,6 +50,7 @@ export type Trip = {
 
 export type TripRow = {
   trip_id: string;
+  code?: string | null;
   display_trip_id: number;
   customer_id: string | null;
   driver_id: string | null;
@@ -59,6 +66,8 @@ export type TripRow = {
   trip_to_lon: number | null;  
   cargo: string;
   cargo_photo: string;
+  loaded_photo?: string | null;
+  delivered_photo?: string | null;
   phone: string;
   payment: string;
   distance: number | null;

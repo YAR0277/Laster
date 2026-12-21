@@ -1,46 +1,41 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
+import { colors, PhotoRecovery } from '@laster/common/ui';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { AuthProvider } from '../data/auth';
-import { CustomerProvider } from '../data/customer';
-import { TripProvider } from '../data/trip';
+import { AuthProvider } from '@/data/auth';
+import { CustomerProvider } from '@/data/customer';
+import { TripProvider } from '@/data/trip';
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
-    <StripeProvider
-      publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''}
-      urlScheme="laster"
-    >
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <StripeProvider publishableKey={process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''} urlScheme="laster">
       <AuthProvider>
         <CustomerProvider>
           <TripProvider>
-            <Stack>
+            <StatusBar style="dark" />
+            <Stack
+              screenOptions={{
+                headerTintColor: colors.ink,
+                headerStyle: { backgroundColor: colors.bg },
+                headerShadowVisible: false,
+                contentStyle: { backgroundColor: colors.bg },
+                headerBackTitle: 'Back',
+              }}
+            >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="modal"
-                options={{ presentation: 'modal', title: 'Modal' }}
-              />
-              <Stack.Screen
-                name="settings"
-                options={{ headerShown: false }}
-              />
+              <Stack.Screen name="new" options={{ title: 'Request a haul', presentation: 'modal' }} />
+              <Stack.Screen name="haul/[id]" options={{ title: 'Your haul' }} />
             </Stack>
+            <PhotoRecovery />
           </TripProvider>
         </CustomerProvider>
       </AuthProvider>
-      <StatusBar style="auto" />
-    </ThemeProvider>
     </StripeProvider>
   );
 }

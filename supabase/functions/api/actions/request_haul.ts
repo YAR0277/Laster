@@ -312,8 +312,8 @@ export const handle = async (req: Request): Promise<Response> => {
       .eq('trip_id', pendingTrip.trip_id)
       .eq('payment_status', 'not_started')
       .select(
-        'trip_id, customer_id, driver_id, customer_first_name, driver_first_name, ' +
-        'truck, truck_photo, from_location, to_location, trip_to_lat, trip_to_lon, ' +
+        'trip_id, code, customer_id, driver_id, customer_first_name, driver_first_name, ' +
+        'truck, truck_photo, from_location, to_location, trip_from_lat, trip_from_lon, trip_to_lat, trip_to_lon, ' +
         'cargo, cargo_photo, phone, payment, distance, distance_to_arrival, ' +
         'fare, payout, status, requested_at, completed_at',
       )

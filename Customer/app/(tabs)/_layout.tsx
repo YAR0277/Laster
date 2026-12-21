@@ -1,56 +1,36 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '@laster/common/ui';
 import { Tabs } from 'expo-router';
-import React from 'react';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
+export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        tabBarInactiveTintColor:
-          colorScheme === 'dark' ? '#B0B0B0' : '#666666',
+        tabBarActiveTintColor: colors.brand,
+        tabBarInactiveTintColor: colors.faint,
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="house.fill" color={color as string} />
-          ),
+          title: 'Request a haul',
+          tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} />,
         }}
       />
-
       <Tabs.Screen
-        name="customer"
+        name="hauls"
         options={{
-          title: 'Rent',
-          tabBarIcon: ({ color }) => (
-            <MaterialCommunityIcons
-              name="car-pickup"
-              size={28}
-              color={color as string}
-            />
-          ),
+          title: 'My hauls',
+          tabBarIcon: ({ color, size }) => <Ionicons name="cube" color={color as string} size={size} />,
         }}
       />
-
       <Tabs.Screen
-        name="customer_account"
+        name="account"
         options={{
           title: 'Account',
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="person.fill" color={color as string} />
-          ),
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color as string} size={size} />,
         }}
       />
     </Tabs>

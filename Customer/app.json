@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "laster",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.laster.customer"
@@ -34,12 +34,6 @@
         }
       ],
       [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow Laster to access your camera to photograph cargo."
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "image": "../Common/assets/branding/laster-icon-transparent.png",
@@ -49,6 +43,19 @@
           "dark": {
             "backgroundColor": "#000000"
           }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Laster to use your camera to photograph items you need hauled.",
+          "photosPermission": "Allow Laster to choose a photo of your item."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Laster uses your location to set your pickup address."
         }
       ]
     ],

@@ -10,5 +10,6 @@ export * from './messages/messageCodes';
 export * from './messages/messageHelpers';
 export * from './payments/PaymentProvider';
 export * from './utils/address';
+export * from './utils/distance';
 export * from './utils/phone';
 
