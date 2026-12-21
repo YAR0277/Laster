@@ -8,6 +8,9 @@
       ],
       "@laster/common": [
         "../Common/src/index.ts"
+      ],
+      "@laster/common/ui": [
+        "../Common/src/ui/index.ts"
       ]
     }
   },

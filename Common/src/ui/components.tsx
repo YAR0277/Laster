@@ -1,0 +1,508 @@
+// Laster UI kit, ported from the shared design (packages/shared/src/ui).
+// Photos here are public URLs (Laster stores trips.cargo_photo and similar
+// as public storage URLs), so images take a `uri` instead of a bucket path.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
+import { router, usePathname } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ImageStyle,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { colors, radius } from './theme';
+
+// ---------- Layout ----------
+export function Screen({
+  children,
+  scroll = true,
+  padded = true,
+  style,
+  edges = ['top'],
+  refreshControl,
+}: {
+  children: React.ReactNode;
+  scroll?: boolean;
+  padded?: boolean;
+  style?: StyleProp<ViewStyle>;
+  edges?: ('top' | 'bottom' | 'left' | 'right')[];
+  refreshControl?: React.ReactElement<any>;
+}) {
+  const inner = padded ? { padding: 20, gap: 16 } : undefined;
+  return (
+    <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, style]} edges={edges}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={[inner, { paddingBottom: 48 }]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[{ flex: 1 }, inner]}>{children}</View>
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+export function Row({ children, style, gap = 8 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+export function Divider() {
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: 4 }} />;
+}
+
+// ---------- Text ----------
+export function H1({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
+  return <Text style={[s.h1, style]}>{children}</Text>;
+}
+
+export function H2({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
+  return <Text style={[s.h2, style]}>{children}</Text>;
+}
+
+export function T({ children, style, muted, bold, small, center, numberOfLines }: {
+  children: React.ReactNode;
+  style?: StyleProp<TextStyle>;
+  muted?: boolean;
+  bold?: boolean;
+  small?: boolean;
+  center?: boolean;
+  numberOfLines?: number;
+}) {
+  return (
+    <Text
+      numberOfLines={numberOfLines}
+      style={[
+        s.body,
+        muted && { color: colors.muted },
+        bold && { fontWeight: '700' },
+        small && { fontSize: 13 },
+        center && { textAlign: 'center' },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+// ---------- Controls ----------
+type BtnKind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dark';
+
+/** Shows a spinner while an async onPress is running. */
+export function Button({ title, onPress, kind = 'primary', loading, disabled, style, small, icon }: {
+  title: string;
+  onPress?: () => unknown;
+  kind?: BtnKind;
+  loading?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  small?: boolean;
+  icon?: React.ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const isLoading = loading || busy;
+  const bg = { primary: colors.brand, secondary: colors.card, danger: colors.danger, ghost: 'transparent', dark: colors.ink }[kind];
+  const fg = { primary: '#fff', secondary: colors.ink, danger: '#fff', ghost: colors.brand, dark: '#fff' }[kind];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled || isLoading}
+      onPress={async () => {
+        if (!onPress) return;
+        const r = onPress();
+        if (r instanceof Promise) {
+          setBusy(true);
+          try {
+            await r;
+          } finally {
+            setBusy(false);
+          }
+        }
+      }}
+      style={({ pressed }) => [
+        s.btn,
+        small && { paddingVertical: 9, paddingHorizontal: 14 },
+        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        kind === 'secondary' && { borderWidth: 1, borderColor: colors.line },
+        style,
+      ]}
+    >
+      {isLoading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <Row gap={8} style={{ justifyContent: 'center' }}>
+          {icon}
+          <Text style={[s.btnText, { color: fg }, small && { fontSize: 14 }]}>{title}</Text>
+        </Row>
+      )}
+    </Pressable>
+  );
+}
+
+export function Field({ label, hint, error, style, ...props }: TextInputProps & { label: string; hint?: string; error?: string | null }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput
+        placeholderTextColor={colors.faint}
+        style={[s.input, props.multiline && { minHeight: 84, textAlignVertical: 'top' }, error ? { borderColor: colors.danger } : null, style]}
+        {...props}
+      />
+      {error ? <T small style={{ color: colors.danger }}>{error}</T> : hint ? <T small muted>{hint}</T> : null}
+    </View>
+  );
+}
+
+export function Label({ children }: { children: React.ReactNode }) {
+  return <Text style={s.label}>{children}</Text>;
+}
+
+export function Choice<V extends string>({ options, value, onChange, columns }: {
+  options: { value: V; label: string; sub?: string }[];
+  value: V | null;
+  onChange: (v: V) => void;
+  columns?: number;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            style={[
+              s.choice,
+              columns ? { width: `${100 / columns - 2}%` as `${number}%` } : null,
+              on && { borderColor: colors.brand, backgroundColor: colors.brandSoft },
+            ]}
+          >
+            <Text style={[s.choiceText, on && { color: colors.brandDark }]}>{o.label}</Text>
+            {o.sub ? <Text style={s.choiceSub}>{o.sub}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Toggle({ label, value, onChange, sub }: { label: string; value: boolean; onChange: (v: boolean) => void; sub?: string }) {
+  return (
+    <Pressable onPress={() => onChange(!value)} style={[s.toggle, value && { borderColor: colors.brand, backgroundColor: colors.brandSoft }]}>
+      <View style={[s.checkbox, value && { backgroundColor: colors.brand, borderColor: colors.brand }]}>
+        {value ? <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>✓</Text> : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <T bold>{label}</T>
+        {sub ? <T small muted>{sub}</T> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+export function Badge({ text, color = colors.info, bg = colors.infoSoft }: { text: string; color?: string; bg?: string }) {
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }}>
+      <Text style={{ color, fontWeight: '700', fontSize: 12 }}>{text}</Text>
+    </View>
+  );
+}
+
+export type NoticeKind = 'info' | 'warn' | 'danger' | 'success';
+
+export function Notice({ text, kind = 'info' }: { text: string; kind?: NoticeKind }) {
+  const c = {
+    info: [colors.info, colors.infoSoft],
+    warn: [colors.warn, colors.warnSoft],
+    danger: [colors.danger, colors.dangerSoft],
+    success: [colors.success, colors.successSoft],
+  }[kind];
+  return (
+    <View style={{ backgroundColor: c[1], borderRadius: radius.md, padding: 12 }}>
+      <Text style={{ color: c[0], fontSize: 14, lineHeight: 20 }}>{text}</Text>
+    </View>
+  );
+}
+
+export function Loading({ label }: { label?: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: colors.bg }}>
+      <ActivityIndicator color={colors.brand} size="large" />
+      {label ? <T muted>{label}</T> : null}
+    </View>
+  );
+}
+
+export function Empty({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', padding: 32, gap: 8 }}>
+      <T bold style={{ fontSize: 17 }}>{title}</T>
+      {sub ? <T muted center>{sub}</T> : null}
+      {children}
+    </View>
+  );
+}
+
+// ---------- Images ----------
+export function RemoteImage({ uri, style, fallback }: {
+  uri: string | null | undefined;
+  style?: StyleProp<ImageStyle>;
+  fallback?: React.ReactNode;
+}) {
+  if (!uri) {
+    return (
+      <View style={[{ backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' }, style as StyleProp<ViewStyle>]}>
+        {fallback}
+      </View>
+    );
+  }
+  return <Image source={{ uri }} style={[{ backgroundColor: colors.line }, style]} resizeMode="cover" />;
+}
+
+export function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]!.toUpperCase())
+      .join('') || '?'
+  );
+}
+
+export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | null; size?: number }) {
+  const st = { width: size, height: size, borderRadius: size / 2 };
+  if (uri) return <RemoteImage uri={uri} style={st} />;
+  return (
+    <View style={[st, { backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ color: '#fff', fontWeight: '800', fontSize: size / 2.6 }}>{initials(name)}</Text>
+    </View>
+  );
+}
+
+export function Stars({ value, onChange, size = 30 }: { value: number; onChange?: (n: number) => void; size?: number }) {
+  return (
+    <Row gap={4}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} disabled={!onChange} onPress={() => onChange?.(n)} hitSlop={6}>
+          <Text style={{ fontSize: size, color: n <= value ? '#F5B301' : colors.line }}>★</Text>
+        </Pressable>
+      ))}
+    </Row>
+  );
+}
+
+// ---------- Photos ----------
+export type PickedPhoto = { uri: string; base64: string };
+
+// Android can close the app while the camera is open. The app then restarts
+// on the home screen and the photo is lost. We remember which screen and photo
+// box opened the camera, and on restart recover the photo
+// (ImagePicker.getPendingResultAsync), reopen that screen and hand it back.
+const PENDING_KEY = 'laster.pendingPhoto';
+let recovered: { key: string; photo: PickedPhoto } | null = null;
+const recoveryListeners = new Set<() => void>();
+
+/** Opens the camera (or the library) and returns a compressed JPEG. */
+export async function takePhoto(source: 'camera' | 'library' = 'camera', recoveryKey?: string): Promise<PickedPhoto | null> {
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, allowsEditing: false };
+  if (source === 'camera') {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) throw new Error('Camera permission is needed to take a photo.');
+  }
+  if (recoveryKey && Platform.OS === 'android') await AsyncStorage.setItem(PENDING_KEY, recoveryKey);
+  try {
+    const r = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (r.canceled || !r.assets?.[0]?.base64) return null;
+    return { uri: r.assets[0].uri, base64: r.assets[0].base64 };
+  } finally {
+    if (recoveryKey && Platform.OS === 'android') await AsyncStorage.removeItem(PENDING_KEY);
+  }
+}
+
+/** Render once inside the app's navigator: restores a photo lost when Android closed the app mid-camera. */
+export function PhotoRecovery() {
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    (async () => {
+      const key = await AsyncStorage.getItem(PENDING_KEY);
+      if (!key) return;
+      await AsyncStorage.removeItem(PENDING_KEY);
+      const r = await ImagePicker.getPendingResultAsync();
+      const asset = r && 'canceled' in r && !r.canceled ? r.assets?.[0] : null;
+      if (!asset?.base64) return;
+      recovered = { key, photo: { uri: asset.uri, base64: asset.base64 } };
+      recoveryListeners.forEach((fn) => fn());
+      const path = key.split('#')[0];
+      // Give the navigator a moment to mount before reopening the screen.
+      timer = setTimeout(() => {
+        try {
+          if (path && path !== '/') router.push(path as never);
+        } catch {
+          // Stay on the home screen.
+        }
+      }, 400);
+    })().catch(() => undefined);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+  return null;
+}
+
+export function PhotoBox({ photo, existing, onPick, label, allowLibrary = true, height = 180 }: {
+  photo: PickedPhoto | null;
+  /** Public URL of a photo already saved. */
+  existing?: string | null;
+  onPick: (p: PickedPhoto) => void;
+  label: string;
+  allowLibrary?: boolean;
+  height?: number;
+}) {
+  const [err, setErr] = useState<string | null>(null);
+  const key = `${usePathname()}#${label}`;
+  useEffect(() => {
+    const check = () => {
+      if (recovered?.key === key) {
+        onPick(recovered.photo);
+        recovered = null;
+      }
+    };
+    check();
+    recoveryListeners.add(check);
+    return () => {
+      recoveryListeners.delete(check);
+    };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = async (src: 'camera' | 'library') => {
+    setErr(null);
+    try {
+      const p = await takePhoto(src, key);
+      if (p) onPick(p);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not take the photo.');
+    }
+  };
+  const fill = { width: '100%', height: '100%', borderRadius: radius.md } as const;
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable onPress={() => pick('camera')} style={[s.photoBox, { height }]}>
+        {photo ? (
+          <Image source={{ uri: photo.uri }} style={fill} />
+        ) : existing ? (
+          <RemoteImage uri={existing} style={fill} />
+        ) : (
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <Text style={{ fontSize: 28 }}>📷</Text>
+            <T bold>{label}</T>
+            <T small muted>Tap to open the camera</T>
+          </View>
+        )}
+      </Pressable>
+      <Row>
+        <Button small kind="secondary" title={photo || existing ? 'Retake photo' : 'Take photo'} onPress={() => pick('camera')} />
+        {allowLibrary ? <Button small kind="ghost" title="Choose from library" onPress={() => pick('library')} /> : null}
+      </Row>
+      {err ? <T small style={{ color: colors.danger }}>{err}</T> : null}
+    </View>
+  );
+}
+
+// ---------- Hooks ----------
+/** Runs `fn` whenever the app returns to the foreground (live updates can be missed while the phone is locked). */
+export function useOnForeground(fn: () => unknown) {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') fn();
+    });
+    return () => sub.remove();
+  }, [fn]);
+}
+
+const s = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: 16,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  h1: { fontSize: 28, fontWeight: '800', color: colors.ink, letterSpacing: -0.5 },
+  h2: { fontSize: 19, fontWeight: '700', color: colors.ink },
+  body: { fontSize: 15, color: colors.text, lineHeight: 21 },
+  btn: { borderRadius: radius.md, paddingVertical: 15, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontSize: 16, fontWeight: '700' },
+  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16,
+    color: colors.ink,
+  },
+  choice: {
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 2,
+  },
+  choiceText: { fontWeight: '700', color: colors.ink, fontSize: 15 },
+  choiceSub: { color: colors.muted, fontSize: 12 },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    padding: 12,
+    backgroundColor: colors.card,
+  },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
+  photoBox: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.faint,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+});
