@@ -49,10 +49,18 @@ export default function HaulDetail() {
       <div className="grid g3">
         <div className="card stack">
           <h2>Item</h2>
-          {trip.cargo_photo
-            ? <a href={trip.cargo_photo} target="_blank" rel="noreferrer"><img className="photo" src={trip.cargo_photo} alt="Cargo" /></a>
-            : <div className="photo"><span className="muted small">No photo</span></div>}
+          <Photo url={trip.cargo_photo} alt="Item (customer)" />
           <b>{trip.cargo || '—'}</b>
+          <div className="row" style={{ gap: 8 }}>
+            <div className="stack" style={{ flex: 1, gap: 4 }}>
+              <span className="small muted">Loaded (driver, at pickup)</span>
+              <Photo url={trip.loaded_photo} alt="Loaded" />
+            </div>
+            <div className="stack" style={{ flex: 1, gap: 4 }}>
+              <span className="small muted">Delivered (driver, at drop-off)</span>
+              <Photo url={trip.delivered_photo} alt="Delivered" />
+            </div>
+          </div>
         </div>
         <div className="card stack">
           <h2>People</h2>
@@ -115,4 +123,11 @@ function RouteMap({ trip }: { trip: Trip }) {
 function coords(lat: unknown, lon: unknown): [number, number] | null {
   const a = Number(lat), b = Number(lon)
   return lat != null && lon != null && Number.isFinite(a) && Number.isFinite(b) ? [a, b] : null
+}
+
+/** A haul photo that opens full size, or a placeholder. */
+function Photo({ url, alt }: { url?: string | null; alt: string }) {
+  return url
+    ? <a href={url} target="_blank" rel="noreferrer"><img className="photo" src={url} alt={alt} /></a>
+    : <div className="photo"><span className="muted small">No photo</span></div>
 }
