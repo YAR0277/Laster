@@ -7,12 +7,14 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+// SDK 58: the first tab is set here instead of on <Tabs>.
+export const unstable_settings = { initialRouteName: 'index' };
+
 export default function TabLayout() {
   const colorScheme = useColorScheme();
 
   return (
     <Tabs
-      initialRouteName="index"
       screenOptions={{
         headerShown: false,
         tabBarButton: HapticTab,
@@ -26,7 +28,7 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="house.fill" color={color} />
+            <IconSymbol size={28} name="house.fill" color={color as string} />
           ),
         }}
       />
@@ -35,7 +37,7 @@ export default function TabLayout() {
         options={{
           title: 'Drive',
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="car-pickup" color={color} />
+            <IconSymbol size={28} name="car-pickup" color={color as string} />
           ),
         }}
       />
@@ -47,7 +49,7 @@ export default function TabLayout() {
             <MaterialCommunityIcons
               name="cash-multiple"
               size={26}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -60,7 +62,7 @@ export default function TabLayout() {
             <MaterialCommunityIcons
               name="account-outline"
               size={26}
-              color={color}
+              color={color as string}
             />
           ),
         }}

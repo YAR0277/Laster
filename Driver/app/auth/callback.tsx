@@ -134,6 +134,7 @@ export default function AuthCallbackScreen() {
           insuranceStatus: driverRow.insurance_status,
           payoutStatus: driverRow.payout_status,
           accountStatus: driverRow.account_status,
+          certificationAccepted: driverRow.certification_accepted ?? false,
         });
 
         setMessage('Email verified. Your Laster Driver account has been created.');

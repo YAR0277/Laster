@@ -7,7 +7,6 @@
     "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "lasterdriver",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.laster.driver"
@@ -19,12 +18,11 @@
         "ACCESS_FINE_LOCATION",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION"
-      ],      
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#263746",
         "foregroundImage": "../Common/assets/branding/laster-icon-transparent.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -47,7 +45,7 @@
           "locationWhenInUsePermission": "Laster Driver uses your location to share your position with customers during trips.",
           "locationAlwaysAndWhenInUsePermission": "Laster Driver uses your location in the background so customers can see your location while you use other apps."
         }
-      ],      
+      ],
       [
         "@stripe/stripe-react-native",
         {
