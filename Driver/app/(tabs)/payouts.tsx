@@ -206,7 +206,7 @@ export default function PayoutsScreen() {
 
             try {
               const { error } = await supabase.functions.invoke(
-                'create-driver-payout',
+                'api?action=driver_payout',
                 {
                   body: {
                     payoutType: 'instant',

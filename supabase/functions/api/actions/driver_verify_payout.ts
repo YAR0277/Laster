@@ -9,7 +9,7 @@ const corsHeaders = {
 
 const STRIPE_API_VERSION = '2026-09-30.endive';
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -217,4 +217,4 @@ Deno.serve(async (req) => {
       { status: 500, headers: corsHeaders },
     );
   }
-});
+};

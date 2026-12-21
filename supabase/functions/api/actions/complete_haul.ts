@@ -60,7 +60,7 @@ async function stripeRequest(
   return data;
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -308,4 +308,4 @@ Deno.serve(async (req) => {
       500,
     );
   }
-});
+};

@@ -113,7 +113,7 @@ export async function getTransfers() {
 }
 
 export async function retryTransfer(tripID: string) {
-  const { data, error } = await supabase.functions.invoke('transfer-trip-admin', { body: { tripID } })
+  const { data, error } = await supabase.functions.invoke('api?action=admin_retry_transfer', { body: { tripID } })
   if (error) throw new Error(`Transfer retry failed: ${error.message}`)
   if (data?.error) throw new Error(`Transfer retry failed: ${data.error}`)
   return { alreadyTransferred: !!data?.alreadyTransferred }

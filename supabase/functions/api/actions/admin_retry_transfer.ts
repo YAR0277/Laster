@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { handle as transferHaul } from './transfer_haul.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,7 +15,7 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   try {
     if (req.method === 'OPTIONS') {
       return new Response('ok', { headers: corsHeaders });
@@ -147,8 +148,8 @@ Deno.serve(async (req) => {
 
     // Invoke the existing transfer processor server-side.
     // The service-role key and transfer secret never reach the browser.
-    const transferResponse = await fetch(
-      `${url}/functions/v1/transfer-trip`,
+    const transferResponse = await transferHaul(new Request(
+      `${url}/functions/v1/api?action=transfer_haul`,
       {
         method: 'POST',
         headers: {
@@ -159,7 +160,7 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({ tripID }),
       },
-    );
+    ));
 
     const responseBody = await transferResponse.json().catch(() => ({
       error: 'The transfer processor returned an invalid response.',
@@ -177,4 +178,4 @@ Deno.serve(async (req) => {
       500,
     );
   }
-});
+};

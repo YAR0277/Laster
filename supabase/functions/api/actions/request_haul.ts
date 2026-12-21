@@ -72,7 +72,7 @@ async function createManualCapturePaymentIntent(input: {
   return data;
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405);
 
@@ -353,4 +353,4 @@ Deno.serve(async (req) => {
       500,
     );
   }
-});
+};

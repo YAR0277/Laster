@@ -45,7 +45,7 @@ async function stripePost(path: string, secret: string, form: URLSearchParams) {
   return data;
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return response({ error: 'Method not allowed.' }, 405);
 
@@ -155,4 +155,4 @@ Deno.serve(async (req) => {
     );
     return response({ error: 'Unable to verify the saved card. Please try again.' }, 500);
   }
-});
+};

@@ -72,7 +72,7 @@ async function stripeRequest(
   return data;
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   let releaseClaim: (() => Promise<void>) | null = null;
 
   try {
@@ -619,4 +619,4 @@ Deno.serve(async (req) => {
       await releaseClaim();
     }
   }
-});
+};

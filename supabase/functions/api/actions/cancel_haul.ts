@@ -45,7 +45,7 @@ async function stripeRequest(
   return data;
 }
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405);
 
@@ -89,45 +89,50 @@ Deno.serve(async (req) => {
     }
     if (!trip) return jsonResponse({ error: 'Trip not found.' }, 404);
 
-    const isCustomer = trip.customer_id === user.id;
-    const isAssignedDriver = trip.driver_id === user.id;
-    if (!isCustomer && !isAssignedDriver) return jsonResponse({ error: 'You cannot abort this trip.' }, 403);
-
-    const alreadyAborted = trip.status === 'Aborted';
-    const customerCanAbort = isCustomer && trip.status === 'Requested';
-    const driverCanAbort =
-      isAssignedDriver &&
-      (
-        trip.status === 'Accepted' ||
-        trip.status === 'ArrivedAtPickup'
+    // Only the customer who owns the trip can abort it.
+    if (trip.customer_id !== user.id) {
+      return jsonResponse(
+        { error: 'You cannot abort this trip.' },
+        403,
       );
-
-    if (!alreadyAborted && !customerCanAbort && !driverCanAbort) {
-      return jsonResponse({ error: 'This trip cannot be aborted from its current status.' }, 409);
     }
 
-    // Persist the trip cancellation independently of payment authorization/release.
-    // Conditional status matching prevents a stale request from aborting a trip
-    // that changed state after it was read.
-    if (!alreadyAborted) {
-      const { data: abortedTrip, error: abortError } = await admin
-        .from('trips')
-        .update({
-          status: 'Aborted',
-          completed_at: new Date().toISOString(),
-        })
-        .eq('trip_id', trip.trip_id)
-        .eq('status', trip.status)
-        .select('trip_id, status, payment_status')
-        .maybeSingle();
+    // Customers can abort only trips that have not yet been accepted.
+    if (trip.status !== 'Requested') {
+      return jsonResponse(
+        { error: 'Only Requested trips can be aborted by the customer.' },
+        409,
+      );
+    }
 
-      if (abortError || !abortedTrip) {
-        console.error('Trip abort update failed:', {
-          tripID: trip.trip_id,
-          error: abortError?.message,
-        });
-        return jsonResponse({ error: 'The trip status changed or could not be aborted. Refresh and retry.' }, 409);
-      }
+    // Abort the trip before attempting to release its payment authorization.
+    // The conditional update prevents stale requests from changing a trip
+    // that has already been accepted or otherwise changed.
+    const { data: abortedTrip, error: abortError } = await admin
+      .from('trips')
+      .update({
+        status: 'Aborted',
+        completed_at: new Date().toISOString(),
+      })
+      .eq('trip_id', trip.trip_id)
+      .eq('customer_id', user.id)
+      .eq('status', 'Requested')
+      .select('trip_id, status, payment_status')
+      .maybeSingle();
+
+    if (abortError || !abortedTrip) {
+      console.error('Trip abort update failed:', {
+        tripID: trip.trip_id,
+        error: abortError?.message,
+      });
+
+      return jsonResponse(
+        {
+          error:
+            'The trip status changed or could not be aborted. Refresh and retry.',
+        },
+        409,
+      );
     }
 
     // No authorization means there is nothing to release. Do not make a missing
@@ -248,4 +253,4 @@ Deno.serve(async (req) => {
     console.error('Abort-trip failed:', error instanceof Error ? error.message : error);
     return jsonResponse({ error: 'Unable to release the trip payment authorization. Please retry or contact support.' }, 500);
   }
-});
+};

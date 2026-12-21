@@ -698,7 +698,7 @@ export default function RenterScreen() {
       }
 
       const { data: result, error } = await supabase.functions.invoke(
-        'request-trip',
+        'api?action=request_haul',
         {
           body: {
             from: pickupAddress,
@@ -789,7 +789,7 @@ export default function RenterScreen() {
     setCompletingTrip(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('complete-trip', {
+      const { data, error } = await supabase.functions.invoke('api?action=complete_haul', {
         body: { tripID: currentTripID },
       });
 
@@ -822,7 +822,7 @@ export default function RenterScreen() {
     setAbortingTrip(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('abort-trip-customer', {
+      const { data, error } = await supabase.functions.invoke('api?action=cancel_haul', {
         body: { tripID: currentTripID },
       });
 

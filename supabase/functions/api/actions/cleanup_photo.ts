@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   try {
     const cleanupSecret = req.headers.get('x-cargo-cleanup-secret');
 
@@ -104,4 +104,4 @@ Deno.serve(async (req) => {
       }
     );
   }
-});
+};

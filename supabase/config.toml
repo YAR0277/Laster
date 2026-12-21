@@ -414,68 +414,19 @@ enabled = true
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
-[functions.delete-driver-account]
+# One function for every app, Admin and database call (see functions/api/index.ts).
+# Each action checks its caller itself, so the gateway JWT check is off.
+[functions.api]
 enabled = true
 verify_jwt = false
-import_map = "./functions/delete-driver-account/deno.json"
-# Uncomment to specify a custom file path to the entrypoint.
-# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
-entrypoint = "./functions/delete-driver-account/index.ts"
-# Specifies static files to be bundled with the function. Supports glob patterns.
-# For example, if you want to serve static HTML pages in your function:
-# static_files = [ "./functions/delete-driver-account/*.html" ]
+entrypoint = "./functions/api/index.ts"
 
-[functions.cleanup-cargo-photo]
-enabled = true
-verify_jwt = false
-import_map = "./functions/cleanup-cargo-photo/deno.json"
-# Uncomment to specify a custom file path to the entrypoint.
-# Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx
-entrypoint = "./functions/cleanup-cargo-photo/index.ts"
-# Specifies static files to be bundled with the function. Supports glob patterns.
-# For example, if you want to serve static HTML pages in your function:
-# static_files = [ "./functions/cleanup-cargo-photo/*.html" ]
-
-[functions.create-customer-payment-setup]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/create-customer-payment-setup/index.ts"
-
-[functions.verify-customer-payment-method]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/verify-customer-payment-method/index.ts"
-
-[functions.request-trip]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/request-trip/index.ts"
-
-[functions.complete-trip]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/complete-trip/index.ts"
-
-[functions.abort-trip]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/abort-trip/index.ts"
-
-[functions.inspect-driver-stripe-account]
-verify_jwt = false
-
-[functions.inspect-driver-payout-readiness]
-verify_jwt = false
-
-[functions.set-driver-manual-payout-schedule]
-verify_jwt = false
-
-[functions.arrive-trip]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/arrive-trip/index.ts"
-
-[functions.get-online-drivers]
+# Called by Stripe, which sends no Supabase JWT.
+[functions.stripe-payout-webhook]
 enabled = true
 verify_jwt = false
 
+# Stripe sends drivers back here after payout onboarding (a browser redirect).
+[functions.driver-payout-onboarding-callback]
+enabled = true
+verify_jwt = false

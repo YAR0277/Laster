@@ -21,7 +21,7 @@ const jsonResponse = (body: unknown, status = 200) =>
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -392,4 +392,4 @@ Deno.serve(async (req) => {
       500,
     );
   }
-});
+};

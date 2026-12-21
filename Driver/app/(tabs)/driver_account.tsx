@@ -107,7 +107,7 @@ export default function DriverAccountScreen() {
 
     try {
       const { data, error } = await supabase.functions.invoke(
-        'verify-driver-payout-method'
+        'api?action=driver_verify_payout'
       );
 
       if (error) {
@@ -709,7 +709,7 @@ export default function DriverAccountScreen() {
 
                 const { data, error } =
                   await supabase.functions.invoke(
-                    'delete-driver-account'
+                    'api?action=delete_driver'
                   );
 
                 if (error) {
@@ -795,7 +795,7 @@ export default function DriverAccountScreen() {
 
     try {
       const { data, error } = await supabase.functions.invoke(
-        'create-driver-payout-onboarding'
+        'api?action=driver_payout_onboarding'
       );
 
       if (error) {

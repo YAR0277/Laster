@@ -252,7 +252,7 @@ export default function CustomerAccountScreen() {
     setPaymentLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke(
-        'create-customer-payment-setup',
+        'api?action=customer_payment_setup',
         { body: {} },
       );
 
@@ -281,7 +281,7 @@ export default function CustomerAccountScreen() {
 
       const setupIntentId = data.setupIntentClientSecret.split('_secret_')[0];
       const { data: verified, error: verifyError } = await supabase.functions.invoke(
-        'verify-customer-payment-method',
+        'api?action=customer_verify_payment',
         { body: { setupIntentId } },
       );
 
@@ -432,7 +432,7 @@ export default function CustomerAccountScreen() {
 
               try {
                 const { data, error } = await supabase.functions.invoke(
-                  'delete-customer-account'
+                  'api?action=delete_customer'
                 );
 
                 if (error) {
