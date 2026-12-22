@@ -38,8 +38,10 @@ async function googleJson(res: Response, what: string) {
   return data;
 }
 
-/** Places Autocomplete (New): businesses and addresses in the US, closest first. */
-export async function suggestPlaces(input: string, sessionToken: string, near?: Point): Promise<Suggestion[]> {
+async function autocomplete(input: string, sessionToken: string, near: Point | undefined, local: boolean) {
+  // Only latitude and longitude: Google rejects any other field.
+  const center = near && { latitude: near.latitude, longitude: near.longitude };
+  const area = center && { circle: { center, radius: 50000 } };
   const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key() },
@@ -47,10 +49,8 @@ export async function suggestPlaces(input: string, sessionToken: string, near?: 
       input,
       sessionToken,
       includedRegionCodes: ['us'],
-      ...(near && {
-        locationBias: { circle: { center: near, radius: 50000 } },
-        origin: near,
-      }),
+      ...(center && { origin: center }),
+      ...(area && (local ? { locationRestriction: area } : { locationBias: area })),
     }),
   });
   const data = await googleJson(res, 'autocomplete');
@@ -65,6 +65,17 @@ export async function suggestPlaces(input: string, sessionToken: string, near?: 
       distance: typeof p.distanceMeters === 'number' ? p.distanceMeters : undefined,
     });
   }
+  return found;
+}
+
+/**
+ * Places Autocomplete (New): businesses and addresses in the US, closest
+ * first. Searches within 50 km of `near` first, so "home depot" lists the
+ * local stores; only when nothing local matches does it search further.
+ */
+export async function suggestPlaces(input: string, sessionToken: string, near?: Point): Promise<Suggestion[]> {
+  let found = near ? await autocomplete(input, sessionToken, near, true) : [];
+  if (!found.length) found = await autocomplete(input, sessionToken, near, false);
   return found
     .map((s, i) => ({ s, i }))
     .sort((a, b) => (a.s.distance ?? Number.MAX_VALUE) - (b.s.distance ?? Number.MAX_VALUE) || a.i - b.i)
@@ -106,8 +117,8 @@ export async function drivingRoute(from: Point, to: Point) {
       'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
     },
     body: JSON.stringify({
-      origin: { location: { latLng: from } },
-      destination: { location: { latLng: to } },
+      origin: { location: { latLng: { latitude: from.latitude, longitude: from.longitude } } },
+      destination: { location: { latLng: { latitude: to.latitude, longitude: to.longitude } } },
       travelMode: 'DRIVE',
       routingPreference: 'TRAFFIC_UNAWARE',
     }),

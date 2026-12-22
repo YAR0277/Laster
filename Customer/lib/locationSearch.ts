@@ -25,7 +25,11 @@ export const createSessionToken = () =>
 export const searchLocations = async (text: string, sessionToken: string, near?: Coordinates): Promise<SearchResult[]> => {
   const input = text.trim();
   if (input.length < 2) return [];
-  const { suggestions } = await callApi<{ suggestions: SearchResult[] }>('place_suggest', { input, sessionToken, near });
+  const { suggestions } = await callApi<{ suggestions: SearchResult[] }>('place_suggest', {
+    input,
+    sessionToken,
+    near: near ? { latitude: near.latitude, longitude: near.longitude } : undefined,
+  });
   return suggestions ?? [];
 };
 
@@ -38,4 +42,7 @@ export const addressAt = async (point: Coordinates) =>
 
 /** Driving distance and time. Throws if no road route was found. */
 export const drivingRoute = (from: Coordinates, to: Coordinates) =>
-  callApi<RouteInfo & { miles: number }>('route_miles', { from, to });
+  callApi<RouteInfo & { miles: number }>('route_miles', {
+    from: { latitude: from.latitude, longitude: from.longitude },
+    to: { latitude: to.latitude, longitude: to.longitude },
+  });

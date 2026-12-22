@@ -146,7 +146,6 @@ function SignedIn({ customer }: { customer: Customer }) {
           value={phone}
           onChangeText={(t) => setPhone(formatPhoneNumber(t))}
           keyboardType="phone-pad"
-          hint="Your driver sees this number during a haul."
         />
         {detailsMsg ? <Notice kind={detailsMsg.kind} text={detailsMsg.text} /> : null}
         <Button title="Save" onPress={save} />
