@@ -3,7 +3,7 @@
     "name": "Laster",
     "slug": "laster",
     "owner": "laster-app",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "../Common/assets/branding/laster-icon-transparent.png",
     "scheme": "laster",
