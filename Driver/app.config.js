@@ -6,6 +6,6 @@ module.exports = ({ config }) => ({
   plugins: [
     ...(config.plugins ?? []).filter((p) => (Array.isArray(p) ? p[0] : p) !== 'react-native-maps'),
     ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY }],
-    '../Common/expo-plugins/withStripeAndroidRelease',
+    '../Common/expo-plugins/withAndroidRelease',
   ],
 });
