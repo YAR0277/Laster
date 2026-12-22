@@ -3,6 +3,9 @@
 // or in the address (?action=transfer_haul). Each action keeps its own
 // sign-in or secret check inside its handler.
 //
+// Map lookups (place_suggest, place_details, reverse_geocode, route_miles)
+// go to Google from here, so the Google key stays on the server.
+//
 // Stripe calls two functions of its own: stripe-payout-webhook and
 // driver-payout-onboarding-callback.
 import { handle as adminRetryTransfer } from './actions/admin_retry_transfer.ts';
@@ -16,6 +19,7 @@ import { handle as deleteDriver } from './actions/delete_driver.ts';
 import { handle as driverPayout } from './actions/driver_payout.ts';
 import { handle as driverPayoutOnboarding } from './actions/driver_payout_onboarding.ts';
 import { handle as driverVerifyPayout } from './actions/driver_verify_payout.ts';
+import { makeHandler as maps } from './actions/maps.ts';
 import { handle as requestHaul } from './actions/request_haul.ts';
 import { handle as transferHaul } from './actions/transfer_haul.ts';
 
@@ -35,6 +39,10 @@ const ACTIONS: Record<string, Handler> = {
   driver_verify_payout: driverVerifyPayout,
   delete_customer: deleteCustomer,
   delete_driver: deleteDriver,
+  place_suggest: maps('place_suggest'),
+  place_details: maps('place_details'),
+  reverse_geocode: maps('reverse_geocode'),
+  route_miles: maps('route_miles'),
 };
 
 const corsHeaders = {

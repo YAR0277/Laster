@@ -1,5 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { drivingRoute } from '../google.ts';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -148,39 +150,22 @@ export const handle = async (req: Request): Promise<Response> => {
       return jsonResponse({ error: 'Please save a payment card before requesting a haul.' }, 409);
     }
 
-    // Calculate the authoritative driving distance using OSRM.
-    const coordinates =
-      `${fromLongitude},${fromLatitude};${toLongitude},${toLatitude}`;
-
-    const osrmUrl =
-      `https://router.project-osrm.org/route/v1/driving/${coordinates}` +
-      '?overview=false&steps=false';
-
-    const routeResponse = await fetch(osrmUrl);
-    if (!routeResponse.ok) {
-      console.error('OSRM route request failed:', routeResponse.status);
-      return jsonResponse(
-        { error: 'Could not calculate the driving route.' },
-        502,
+    // The authoritative driving distance (Google Routes, the same as the app's quote).
+    let route: Awaited<ReturnType<typeof drivingRoute>>;
+    try {
+      route = await drivingRoute(
+        { latitude: fromLatitude, longitude: fromLongitude },
+        { latitude: toLatitude, longitude: toLongitude },
       );
+    } catch (e) {
+      console.error('Route request failed:', e instanceof Error ? e.message : e);
+      return jsonResponse({ error: 'Could not calculate the driving route.' }, 502);
+    }
+    if (!route) {
+      return jsonResponse({ error: 'No valid driving route was found.' }, 400);
     }
 
-    const routeData = await routeResponse.json();
-    const route = routeData.routes?.[0];
-
-    if (
-      routeData.code !== 'Ok' ||
-      !route ||
-      typeof route.distance !== 'number' ||
-      !Number.isFinite(route.distance)
-    ) {
-      return jsonResponse(
-        { error: 'No valid driving route was found.' },
-        400,
-      );
-    }
-
-    const miles = route.distance / 1609.344;
+    const miles = route.distanceMeters / 1609.344;
 
     // The fare model and its settings live in the database (Admin → Settings).
     const { data: fareValue, error: fareError } = await admin.rpc('fare_for_miles', {

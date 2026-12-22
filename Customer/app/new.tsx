@@ -30,8 +30,8 @@ import { useCustomer } from '@/data/customer';
 import { useTrip } from '@/data/trip';
 import { callApi } from '@/lib/api';
 import { nativeLocationProvider } from '@/lib/location/nativeLocationProvider';
-import { osmMappingProvider } from '@/lib/location/osmMappingProvider';
 import type { Coordinates } from '@/lib/location/types';
+import { addressAt, drivingRoute } from '@/lib/locationSearch';
 import { appLog, logCustomerEvent } from '@/lib/logging';
 import { supabase } from '@/lib/supabase';
 
@@ -84,7 +84,7 @@ export default function RequestHaul() {
       const coords = await nativeLocationProvider.getCurrentLocationLatLon();
       setError(null);
       setHere(coords);
-      const address = await osmMappingProvider.doReverseGeocode(coords).catch(() => null);
+      const address = await addressAt(coords).catch(() => null);
       pickupFromGps.current = { at: Date.now() };
       setPickup({ address: address ?? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`, ...coords });
     } catch (e) {
@@ -104,9 +104,7 @@ export default function RequestHaul() {
     let stale = false;
     (async () => {
       try {
-        const route = await withTimeout((signal) => osmMappingProvider.calcRouteDistance(pickup, dropoff, signal));
-        if (!route) throw new Error('No driving route was found between these addresses.');
-        const mi = route.distanceMeters / 1609.344;
+        const { miles: mi } = await drivingRoute(pickup, dropoff);
         const { data, error: fareError } = await withTimeout(async (signal) =>
           await supabase.rpc('quote_fare', { p_miles: mi }).abortSignal(signal)
         );

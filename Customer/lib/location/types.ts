@@ -17,20 +17,3 @@ export type RouteInfo = {
 export interface LocationProvider {
   getCurrentLocationLatLon(): Promise<Coordinates>;
 }
-
-// Handles address lookup and road routing.
-export interface MappingProvider {
-  doGeocode(
-    address: string
-  ): Promise<GeocodingResult | null>;
-
-  doReverseGeocode(
-    coordinates: Coordinates
-  ): Promise<string | null>;
-
-  calcRouteDistance(
-    origin: Coordinates,
-    destination: Coordinates,
-    signal?: AbortSignal
-  ): Promise<RouteInfo | null>;
-}

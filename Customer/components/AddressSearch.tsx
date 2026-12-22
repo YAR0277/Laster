@@ -1,4 +1,4 @@
-// Address entry with Mapbox Search Box suggestions. Each suggestion shows its
+// Address entry with Google place suggestions. Each suggestion shows its
 // street address under the name, closest first, so two stores with the same
 // name in one town can be told apart.
 import { Button, colors, Field, radius, Row, T } from '@laster/common/ui';
@@ -22,7 +22,7 @@ function miles(meters?: number) {
 }
 
 function subline(s: SearchResult) {
-  return s.full_address ?? [s.address, s.place_formatted].filter(Boolean).join(', ') ?? '';
+  return s.full_address ?? '';
 }
 
 export function AddressSearch({ label, value, onChange, near, onUseMyLocation, placeholder }: {
@@ -76,7 +76,7 @@ export function AddressSearch({ label, value, onChange, near, onUseMyLocation, p
     setError(null);
     try {
       const place = await retrieveLocation(item, session.current);
-      // A new session token after each completed search (Mapbox billing).
+      // A new session token after each completed search (Google bills per session).
       session.current = createSessionToken();
       const name = item.name && !place.address.startsWith(item.name) ? `${item.name}, ${place.address}` : place.address;
       setResults([]);
@@ -112,7 +112,7 @@ export function AddressSearch({ label, value, onChange, near, onUseMyLocation, p
         <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, overflow: 'hidden' }}>
           {results.map((r, i) => (
             <Pressable
-              key={r.mapbox_id}
+              key={r.id}
               onPress={() => choose(r)}
               style={({ pressed }) => ({
                 padding: 12,
