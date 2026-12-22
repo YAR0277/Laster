@@ -2,8 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@laster/common/ui';
 import { Tabs } from 'expo-router';
 
-export const unstable_settings = { initialRouteName: 'index' };
-
 export default function TabsLayout() {
   return (
     <Tabs

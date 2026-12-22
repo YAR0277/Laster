@@ -19,7 +19,7 @@ function Gate() {
   const { user, loading } = useAuth();
   const { customer, loading: customerLoading } = useCustomer();
   if (loading) return <Loading />;
-  if (!user) return <AuthScreen supabase={supabase} appName="Laster" tagline="Move big stuff with a truck, on demand." />;
+  if (!user) return <AuthScreen supabase={supabase} appName="Laster" tagline="We do bulky better!" />;
   if (customerLoading || !customer) return <Loading />;
   return (
     <>

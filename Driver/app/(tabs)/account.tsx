@@ -3,7 +3,6 @@
 import { getAppMessage, MESSAGE_CODES } from '@laster/common';
 import {
   Avatar,
-  Badge,
   Button,
   Card,
   Choice,
@@ -141,14 +140,7 @@ function DriverAccount({ driver }: { driver: Driver }) {
       </Row>
 
       <Card style={{ borderWidth: 2, borderColor: approved ? colors.success : colors.warn }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T bold style={{ fontSize: 22, color: approved ? colors.success : colors.warn }}>{approved ? 'Approved driver' : 'In review'}</T>
-          <Badge
-            text={approved ? 'Approved' : 'Not approved yet'}
-            color={approved ? colors.success : colors.warn}
-            bg={approved ? colors.successSoft : colors.warnSoft}
-          />
-        </Row>
+        <T bold style={{ fontSize: 22, color: approved ? colors.success : colors.warn }}>{approved ? 'Approved driver' : 'Not approved yet'}</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <Metric label="Rating" value={driver.rating != null ? `★ ${Number(driver.rating).toFixed(2)}` : '—'} />
           <Metric label="Completed" value={String(driver.numberOfTrips ?? 0)} />

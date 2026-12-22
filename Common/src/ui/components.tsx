@@ -425,7 +425,7 @@ export function PhotoBox({ photo, existing, onPick, label, allowLibrary = true, 
           </View>
         )}
       </Pressable>
-      <Row>
+      <Row style={{ flexWrap: 'wrap' }}>
         <Button small kind="secondary" title={photo || existing ? 'Retake photo' : 'Take photo'} onPress={() => pick('camera')} />
         {allowLibrary ? <Button small kind="ghost" title="Choose from library" onPress={() => pick('library')} /> : null}
       </Row>

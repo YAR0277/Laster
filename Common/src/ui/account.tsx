@@ -52,7 +52,7 @@ export function PasswordField({ label, hint, ...props }: Omit<TextInputProps, 's
 // ---------- Account icon ----------
 /**
  * The small account icon shown top-right on every page: orange with the
- * user's first name when signed in, grey when signed out.
+ * user's first name underneath when signed in, grey when signed out.
  */
 export function AccountButton({ name, signedIn, onPress }: { name?: string | null; signedIn: boolean; onPress?: () => void }) {
   const first = name?.trim().split(/\s+/)[0];
@@ -63,14 +63,14 @@ export function AccountButton({ name, signedIn, onPress }: { name?: string | nul
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={signedIn ? `Account${first ? `, signed in as ${first}` : ''}` : 'Not signed in'}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ alignItems: 'center', maxWidth: 96, opacity: pressed ? 0.6 : 1 })}
     >
+      <Ionicons name={signedIn ? 'person-circle' : 'person-circle-outline'} size={30} color={signedIn ? colors.brand : colors.faint} />
       {signedIn && first ? (
-        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.ink }} numberOfLines={1}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.ink, marginTop: -2 }} numberOfLines={1}>
           {first}
         </Text>
       ) : null}
-      <Ionicons name={signedIn ? 'person-circle' : 'person-circle-outline'} size={30} color={signedIn ? colors.brand : colors.faint} />
     </Pressable>
   );
 }

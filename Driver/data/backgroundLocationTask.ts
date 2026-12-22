@@ -7,6 +7,29 @@ import { supabase } from '../lib/supabase';
 export const BACKGROUND_LOCATION_TASK =
   'laster-driver-background-location';
 
+// The phone reports a new position whenever it thinks the driver moved 25 m.
+// Indoors, Wi-Fi and cell positioning jumps around by more than that, so a
+// parked phone still reports. Save only real movement (beyond the reported
+// accuracy, and at least 25 m), plus a check-in every minute while parked.
+const MIN_MOVE_METERS = 25;
+const HEARTBEAT_MS = 60_000;
+let lastSaved: { latitude: number; longitude: number; at: number } | null = null;
+
+function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function shouldSave(position: Location.LocationObject) {
+  if (!lastSaved) return true;
+  if (Date.now() - lastSaved.at >= HEARTBEAT_MS) return true;
+  const moved = metersBetween(lastSaved.latitude, lastSaved.longitude, position.coords.latitude, position.coords.longitude);
+  return moved >= Math.max(MIN_MOVE_METERS, position.coords.accuracy ?? 0);
+}
+
 TaskManager.defineTask(
   BACKGROUND_LOCATION_TASK,
   async ({ data, error }) => {
@@ -43,7 +66,9 @@ TaskManager.defineTask(
         return;
       }
 
-      for (const position of locations) {
+      // Only the newest position in a batch matters.
+      const newest = locations[locations.length - 1];
+      for (const position of shouldSave(newest) ? [newest] : []) {
         const location = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -75,6 +100,7 @@ TaskManager.defineTask(
           if (updateError) {
             throw new Error(updateError.message);
           }
+          lastSaved = { latitude: location.latitude, longitude: location.longitude, at: Date.now() };
 
           appLog.log(
             'Background driver location successfully saved:',

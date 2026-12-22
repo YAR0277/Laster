@@ -1,16 +1,21 @@
 // Home: request a haul, hauls in progress, and what fits.
-import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, Screen, T, TitleRow, WHAT_FITS } from '@laster/common/ui';
+import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, HAUL_CATEGORIES, Screen, T, TitleRow } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 
 import { AccountIcon } from '@/components/AccountIcon';
 import { HaulRow } from '@/components/HaulRow';
-import { useCustomer } from '@/data/customer';
 import { useTrip } from '@/data/trip';
 
+/** The categories two to a row. */
+const PAIRS = HAUL_CATEGORIES.reduce<(typeof HAUL_CATEGORIES)[]>((rows, c, i) => {
+  if (i % 2 === 0) rows.push([c]);
+  else rows[rows.length - 1].push(c);
+  return rows;
+}, []);
+
 export default function Home() {
-  const { customer } = useCustomer();
   const { trips, refreshTrips } = useTrip();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -38,10 +43,7 @@ export default function Home() {
       }
     >
       <TitleRow account={<AccountIcon />}>
-        <View style={{ gap: 4 }}>
-          <T muted>{customer?.firstName ? `Hi ${customer.firstName}` : 'Hi there'}</T>
-          <H1>What needs moving?</H1>
-        </View>
+        <H1>What needs moving?</H1>
       </TitleRow>
 
       <Card style={{ backgroundColor: colors.ink, gap: 14 }}>
@@ -63,11 +65,17 @@ export default function Home() {
 
       <View style={{ gap: 10 }}>
         <H2>What fits</H2>
-        <Card style={{ gap: 6 }}>
-          <T bold>One pickup-truck load</T>
-          <T small muted>{WHAT_FITS}</T>
-          <T small muted>Examples: chair, dresser, TV, boxes, bike, grill, mattress.</T>
-        </Card>
+        {PAIRS.map((pair) => (
+          <View key={pair[0].title} style={{ flexDirection: 'row', gap: 10 }}>
+            {pair.map((c) => (
+              <Card key={c.title} style={{ flex: 1, padding: 12, gap: 4 }}>
+                <Text style={{ fontSize: 24 }}>{c.icon}</Text>
+                <T bold>{c.title}</T>
+                <T small muted>{c.items}</T>
+              </Card>
+            ))}
+          </View>
+        ))}
         <T small muted>
           Laster drivers load and haul solo. For items over ~150 lb, plan to help load or have a friend on hand.
         </T>
