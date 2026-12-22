@@ -187,7 +187,6 @@ function DriverAccount({ driver }: { driver: Driver }) {
           value={phone}
           onChangeText={(t) => setPhone(formatPhoneNumber(t))}
           keyboardType="phone-pad"
-          hint="Customers see this during a haul."
         />
         {msg ? <Notice kind={msg.kind} text={msg.text} /> : null}
         <Button small kind="secondary" title="Save phone" onPress={savePhone} />

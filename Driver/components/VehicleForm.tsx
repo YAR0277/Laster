@@ -174,7 +174,6 @@ export function VehicleForm({ existing, onSaved, submitLabel }: { existing: Driv
             value={phone}
             onChangeText={(t) => setPhone(formatPhoneNumber(t))}
             keyboardType="phone-pad"
-            hint="Customers see this during a haul."
           />
         </Card>
       ) : null}
