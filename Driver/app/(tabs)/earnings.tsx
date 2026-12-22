@@ -254,20 +254,18 @@ export default function Earnings() {
         {transfers.map((t) => (
           <Card key={t.transfer_id} style={{ paddingVertical: 12, gap: 6 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <T bold>Haul {t.code || '—'}</T>
+              <T bold numberOfLines={1} style={{ flex: 1 }}>Haul {t.code || '—'}</T>
               <T bold>{money(t.transfer_amount)}</T>
             </Row>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T small muted>{t.transferred_at ? when(t.transferred_at) : ''}</T>
-              <Button
-                small
-                kind="secondary"
-                title={`Instant payout ${money(t.transfer_amount - instantFee(t.transfer_amount))}`}
-                onPress={() => instantPayout(t)}
-                loading={payingID === t.transfer_id}
-                disabled={payingID !== null || setup !== 'ready'}
-              />
-            </Row>
+            {t.transferred_at ? <T small muted>{when(t.transferred_at)}</T> : null}
+            <Button
+              small
+              kind="secondary"
+              title={`Instant payout ${money(t.transfer_amount - instantFee(t.transfer_amount))}`}
+              onPress={() => instantPayout(t)}
+              loading={payingID === t.transfer_id}
+              disabled={payingID !== null || setup !== 'ready'}
+            />
           </Card>
         ))}
       </View>
@@ -278,11 +276,11 @@ export default function Earnings() {
         {payouts.map((p) => (
           <Card key={p.payout_id} style={{ paddingVertical: 12, gap: 4 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <T bold>{p.payout_type === 'instant' ? 'Instant payout' : 'Payout'}</T>
+              <T bold numberOfLines={1} style={{ flex: 1 }}>{p.payout_type === 'instant' ? 'Instant payout' : 'Payout'}</T>
               <T bold>{money(p.net_payout)}</T>
             </Row>
             <Row style={{ justifyContent: 'space-between' }}>
-              <T small muted>
+              <T small muted numberOfLines={1} style={{ flex: 1 }}>
                 {when(p.paid_at ?? p.created_at)}
                 {p.fees ? ` · fee ${money(p.fees)}` : ''}
               </T>
@@ -305,7 +303,7 @@ export default function Earnings() {
                 <T bold>{h.status === 'Completed' ? money(h.payout) : '—'}</T>
               </Row>
               <Row style={{ justifyContent: 'space-between' }}>
-                <T small muted>
+                <T small muted numberOfLines={1} style={{ flex: 1 }}>
                   {h.code ? `#${h.code} · ` : ''}
                   {when(h.completedAt ?? h.requestedAt)}
                 </T>
