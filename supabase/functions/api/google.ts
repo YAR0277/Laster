@@ -12,6 +12,8 @@ export type Suggestion = {
   full_address?: string;
   /** Meters from the origin sent (when one was sent). */
   distance?: number;
+  /** A business or landmark (its name goes in front of the address), not a street address. */
+  place?: boolean;
 };
 
 function key() {
@@ -63,6 +65,7 @@ async function autocomplete(input: string, sessionToken: string, near: Point | u
       name: p.structuredFormat?.mainText?.text ?? p.text?.text ?? '',
       full_address: p.structuredFormat?.secondaryText?.text,
       distance: typeof p.distanceMeters === 'number' ? p.distanceMeters : undefined,
+      place: (p.types ?? []).some((t: string) => t === 'establishment' || t === 'point_of_interest'),
     });
   }
   return found;

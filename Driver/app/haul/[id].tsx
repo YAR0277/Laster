@@ -3,6 +3,7 @@
 // photograph the item delivered. The customer completes the haul.
 import { calculateHaversineMiles, getAppMessage, MESSAGE_CODES } from '@laster/common';
 import {
+  T,
   Badge,
   Button,
   Card,
@@ -10,20 +11,20 @@ import {
   ContactButtons,
   Divider,
   driverStatusLabel,
+  formatAddress,
   H2,
   HAUL_STEPS,
   haulStepIndex,
+  PhotoBox,
+  type PickedPhoto,
   Loading,
   money,
   Notice,
-  PhotoBox,
-  type PickedPhoto,
   RemoteImage,
   Row,
   Screen,
   statusColors,
   Steps,
-  T,
 } from '@laster/common/ui';
 import * as Location from 'expo-location';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -199,7 +200,7 @@ export default function DriverHaulScreen() {
       {status === 'Accepted' ? (
         <Card>
           <H2>Head to pickup</H2>
-          <T>{haul.from}</T>
+          <T>{formatAddress(haul.from)}</T>
           <Button kind="dark" title="Navigate to pickup" onPress={() => navigateTo(pickup?.latitude, pickup?.longitude, 'pickup')} />
           <Button
             title="Arrived at pickup"
@@ -232,7 +233,7 @@ export default function DriverHaulScreen() {
           ) : null}
           <Divider />
           <H2>Drop-off</H2>
-          <T>{haul.to}</T>
+          <T>{formatAddress(haul.to)}</T>
           <Button kind="dark" title="Navigate to drop-off" onPress={() => navigateTo(dropoff?.latitude, dropoff?.longitude, 'drop-off')} />
           <Button
             title="Arrived at drop-off"
@@ -288,9 +289,9 @@ export default function DriverHaulScreen() {
         </Row>
         <Divider />
         <T small muted>Pickup</T>
-        <T>{haul.from}</T>
+        <T>{formatAddress(haul.from)}</T>
         <T small muted>Drop-off</T>
-        <T>{haul.to}</T>
+        <T>{formatAddress(haul.to)}</T>
       </Card>
 
       {active ? (

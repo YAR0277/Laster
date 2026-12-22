@@ -2,7 +2,7 @@ import { useAsync } from '../lib/useAsync'
 import { useParams, Link } from 'react-router-dom'
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from 'react-leaflet'
 import { getTrip } from '../lib/data'
-import { money, num, routeLabel, when, type Trip } from '../lib/format'
+import { formatAddress, money, num, routeLabel, when, type Trip } from '../lib/format'
 import { ErrorNotice, Fact, Loading, Steps, TripBadge } from '../ui'
 
 export default function HaulDetail() {
@@ -30,8 +30,8 @@ export default function HaulDetail() {
           <h2>Route</h2>
           <RouteMap trip={trip} />
           <div className="facts">
-            <Fact label="From" value={trip.from_location} />
-            <Fact label="To" value={trip.to_location} />
+            <Fact label="From" value={formatAddress(trip.from_location)} />
+            <Fact label="To" value={formatAddress(trip.to_location)} />
             <Fact label="Distance" value={trip.distance != null ? `${num(trip.distance).toFixed(1)} mi` : null} />
           </div>
         </div>

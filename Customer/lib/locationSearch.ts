@@ -16,6 +16,8 @@ export type SearchResult = {
   full_address?: string;
   /** Meters from the phone's location (closest first). */
   distance?: number;
+  /** A business or landmark, not a street address. */
+  place?: boolean;
 };
 
 /** One token per search, from the first letter typed to the address chosen (Google bills per session). */

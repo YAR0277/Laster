@@ -2,20 +2,21 @@
 // the server places a hold on it and charges it when the haul is completed.
 import { calculateHaversineMeters } from '@laster/common';
 import {
+  T,
   Button,
   Card,
   colors,
   Divider,
   Field,
+  formatAddress,
   H2,
+  PhotoBox,
+  type PickedPhoto,
   money,
   Notice,
-  PhotoBox,
   Row,
   Screen,
-  T,
   WHAT_FITS,
-  type PickedPhoto,
 } from '@laster/common/ui';
 import { File } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -86,7 +87,7 @@ export default function RequestHaul() {
       setHere(coords);
       const address = await addressAt(coords).catch(() => null);
       pickupFromGps.current = { at: Date.now() };
-      setPickup({ address: address ?? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`, ...coords });
+      setPickup({ address: address ? formatAddress(address) : `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`, ...coords });
     } catch (e) {
       appLog.warn('Could not get current location:', e);
       setError('Turn on location so we can find your pickup address, or search for it.');

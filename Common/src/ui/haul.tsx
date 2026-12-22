@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 
 import type { TripStatus } from '../data/Trip';
 import { Button, Row, T } from './components';
+import { shortPlace } from '../utils/address';
 import { colors } from './theme';
 
 // ---------- Wording ----------
@@ -72,38 +73,7 @@ export function timeAgo(iso: string | null | undefined) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
-const US_STATES = new Set([
-  'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'district of columbia',
-  'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'maryland',
-  'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new hampshire',
-  'new jersey', 'new mexico', 'new york', 'north carolina', 'north dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania',
-  'rhode island', 'south carolina', 'south dakota', 'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'washington',
-  'west virginia', 'wisconsin', 'wyoming',
-]);
-
-// Shortens a full address to "street or place, town" (same rule as Admin), e.g.
-// "609, Beauregard Drive Southeast, Beaureguard Estates, Leesburg, Loudoun County, Virginia, 20175, United States"
-// becomes "609 Beauregard Drive Southeast, Leesburg".
-export function shortPlace(address: string | null | undefined) {
-  if (!address) return '—';
-  let parts = address.split(',').map((p) => p.trim()).filter(Boolean);
-  parts = parts.filter((p) => {
-    const lower = p.toLowerCase().replace(/\s+\d{5}(-\d{4})?$/, '');
-    return !(
-      /^\d{5}(-\d{4})?$/.test(p) ||
-      /^(united states( of america)?|usa|us)$/i.test(p) ||
-      /\bcounty$/i.test(p) ||
-      US_STATES.has(lower) ||
-      /^[A-Z]{2}( \d{5}(-\d{4})?)?$/.test(p)
-    );
-  });
-  if (parts.length > 1 && /^\d+[A-Za-z]?$/.test(parts[0]!)) {
-    parts = [`${parts[0]} ${parts[1]}`, ...parts.slice(2)];
-  }
-  if (parts.length === 0) return address;
-  if (parts.length === 1) return parts[0]!;
-  return `${parts[0]}, ${parts[parts.length - 1]}`;
-}
+export { formatAddress, shortPlace } from '../utils/address';
 
 export function routeLabel(from: string | null | undefined, to: string | null | undefined) {
   return `${shortPlace(from)} → ${shortPlace(to)}`;

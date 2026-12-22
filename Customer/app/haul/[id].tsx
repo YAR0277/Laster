@@ -3,12 +3,14 @@
 // rate the driver).
 import { calculateHaversineMiles } from '@laster/common';
 import {
+  T,
   Badge,
   Button,
   Card,
   colors,
   customerStatusLabel,
   Divider,
+  formatAddress,
   H2,
   HAUL_STEPS,
   haulStepIndex,
@@ -21,7 +23,6 @@ import {
   Stars,
   statusColors,
   Steps,
-  T,
   when,
 } from '@laster/common/ui';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -191,9 +192,9 @@ export default function HaulScreen() {
           </Row>
           <Divider />
           <T small muted>PICKUP</T>
-          <T>{haul.from}</T>
+          <T>{formatAddress(haul.from)}</T>
           <T small muted>DROP-OFF</T>
-          <T>{haul.to}</T>
+          <T>{formatAddress(haul.to)}</T>
           <Divider />
           <Row style={{ justifyContent: 'space-between' }}>
             <T bold>{status === 'Completed' ? 'Charged' : 'Price'}</T>

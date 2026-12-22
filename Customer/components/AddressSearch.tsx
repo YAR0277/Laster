@@ -1,7 +1,7 @@
 // Address entry with Google place suggestions. Each suggestion shows its
 // street address under the name, closest first, so two stores with the same
 // name in one town can be told apart.
-import { Button, colors, Field, radius, Row, T } from '@laster/common/ui';
+import { Button, colors, Field, formatAddress, radius, Row, T } from '@laster/common/ui';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -78,9 +78,12 @@ export function AddressSearch({ label, value, onChange, near, onUseMyLocation, p
       const place = await retrieveLocation(item, session.current);
       // A new session token after each completed search (Google bills per session).
       session.current = createSessionToken();
-      const name = item.name && !place.address.startsWith(item.name) ? `${item.name}, ${place.address}` : place.address;
+      // Businesses keep their name ("Walgreens, 2924 Chamberlayne Ave, …"). A
+      // street address's name is the same street written out in full, so
+      // it is not added again.
+      const named = item.place && item.name && !place.address.startsWith(item.name) ? `${item.name}, ${place.address}` : place.address;
       setResults([]);
-      onChange({ address: name, latitude: place.latitude, longitude: place.longitude });
+      onChange({ address: formatAddress(named), latitude: place.latitude, longitude: place.longitude });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not use this address.');
     } finally {
