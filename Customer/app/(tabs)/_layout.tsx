@@ -15,7 +15,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Request a haul',
+          title: 'Home',
           tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} />,
         }}
       />

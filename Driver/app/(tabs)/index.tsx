@@ -19,6 +19,7 @@ import {
   Screen,
   T,
   timeAgo,
+  TitleRow,
 } from '@laster/common/ui';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
@@ -26,6 +27,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
+import { AccountIcon } from '@/components/AccountIcon';
 import { useDriverLocation } from '@/data/driverLocationProvider';
 import { useDriver } from '@/data/driverProvider';
 import { DEFAULT_TRIP_SEARCH_RADIUS_MILES, getTripSearchRadiusMiles } from '@/data/settings';
@@ -36,7 +38,7 @@ import { supabase } from '@/lib/supabase';
 
 export default function Offers() {
   const { trips, setTrips, refreshTrips } = useTrip();
-  const { driver, loading: driverLoading } = useDriver();
+  const { driver } = useDriver();
   const { currentLocation, locationPermissionGranted } = useDriverLocation();
   const [radius, setRadius] = useState(DEFAULT_TRIP_SEARCH_RADIUS_MILES);
   const [milesToPickup, setMilesToPickup] = useState<Record<string, number | null>>({});
@@ -166,24 +168,13 @@ export default function Offers() {
     setRefreshing(false);
   };
 
-  if (!driverLoading && !driver) {
-    return (
-      <Screen>
-        <H1 style={{ marginTop: 8 }}>Offers</H1>
-        <Empty title="Log in to see hauls" sub="Hauls requested near you show up here.">
-          <Button title="Log in or open an account" onPress={() => router.push('/account')} />
-        </Empty>
-      </Screen>
-    );
-  }
   if (!driver) return null;
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+      <TitleRow account={<AccountIcon />}>
         <H1>Offers</H1>
-        <T muted small>Hi {driver.firstName}</T>
-      </Row>
+      </TitleRow>
 
       {!approved ? (
         <Card>

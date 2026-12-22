@@ -25,6 +25,8 @@ export type Customer = {
 type CustomerContextType = {
   customer: Customer | null;
   setCustomer: React.Dispatch<React.SetStateAction<Customer | null>>;
+  /** True until the signed-in user's customer record has been loaded (or created). */
+  loading: boolean;
 };
 
 const CustomerContext = createContext<CustomerContextType | undefined>(
@@ -34,6 +36,7 @@ const CustomerContext = createContext<CustomerContextType | undefined>(
 export function CustomerProvider({ children }: { children: ReactNode }) {
   const { user: supabaseAuthUser, loading: authLoading } = useAuth();
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (authLoading) {
@@ -44,8 +47,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       // No authenticated customer
       if (!supabaseAuthUser) {
         setCustomer(null);
+        setLoading(false);
         return;
       }
+      setLoading(true);
 
       // Load Customer record
       const { data, error } = await supabase
@@ -58,34 +63,58 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       if (error) {
         console.error('Customer load error:', error.message);
         setCustomer(null);
+        setLoading(false);
         return;
       }
 
-      if (!data) {
-        // The authenticated user does not have a Customer account.
-        setCustomer(null);
-        return;
+      let row = data;
+      if (!row) {
+        // First sign-in: create the customer record from the name and phone
+        // given when the account was opened (one account works in both apps).
+        const meta = supabaseAuthUser.user_metadata ?? {};
+        const { data: created, error: insertError } = await supabase
+          .from('customers')
+          .insert({
+            customer_id: supabaseAuthUser.id,
+            auth_user_id: supabaseAuthUser.id,
+            first_name: String(meta.first_name ?? '').trim() || (supabaseAuthUser.email ?? '').split('@')[0],
+            last_name: String(meta.last_name ?? '').trim(),
+            phone: String(meta.phone ?? '').trim(),
+            email: supabaseAuthUser.email ?? '',
+            payment: 'No card saved',
+          })
+          .select('*')
+          .single();
+        if (insertError) {
+          console.error('Customer create error:', insertError.message);
+          setCustomer(null);
+          setLoading(false);
+          return;
+        }
+        row = created;
       }
+      const data2 = row;
 
       setCustomer({
-        customerID: data.customer_id,
-        firstName: data.first_name,
-        lastName: data.last_name,
-        phone: data.phone,
-        email: data.email,
-        payment: data.payment,
-        paymentMethodBrand: data.payment_method_brand,
-        paymentMethodLast4: data.payment_method_last4,
-        paymentMethodExpMonth: data.payment_method_exp_month,
-        paymentMethodExpYear: data.payment_method_exp_year,
+        customerID: data2.customer_id,
+        firstName: data2.first_name,
+        lastName: data2.last_name,
+        phone: data2.phone,
+        email: data2.email,
+        payment: data2.payment,
+        paymentMethodBrand: data2.payment_method_brand,
+        paymentMethodLast4: data2.payment_method_last4,
+        paymentMethodExpMonth: data2.payment_method_exp_month,
+        paymentMethodExpYear: data2.payment_method_exp_year,
       });
+      setLoading(false);
     };
 
     loadCustomer();
   }, [supabaseAuthUser, authLoading]);
 
   return (
-    <CustomerContext.Provider value={{ customer, setCustomer }}>
+    <CustomerContext.Provider value={{ customer, setCustomer, loading }}>
       {children}
     </CustomerContext.Provider>
   );

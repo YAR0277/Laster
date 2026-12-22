@@ -141,7 +141,7 @@ export default function RequestHaul() {
 
   const submit = async () => {
     setError(null);
-    if (!customer) return setError('Log in or open an account to request a haul.');
+    if (!customer) return setError('Please sign in again.');
     if (!hasCard) return setError('Add a payment card in Account first.');
     if (!customer.phone?.trim()) return setError('Add your phone number in Account so your driver can reach you.');
     if (missing.length) return setError(`Please add ${missing.join(', ')}.`);
@@ -262,8 +262,8 @@ export default function RequestHaul() {
           <T small muted>Paying with {customer?.payment}</T>
         ) : (
           <View style={{ gap: 8 }}>
-            <Notice kind="warn" text={customer ? 'Add a payment card once in Account. You won’t need to enter it again.' : 'Log in or open an account to request a haul.'} />
-            <Button small kind="secondary" title={customer ? 'Add a card' : 'Log in or open account'} onPress={() => router.push('/account')} />
+            <Notice kind="warn" text="Add a payment card once in Account. You won’t need to enter it again." />
+            <Button small kind="secondary" title="Add a card" onPress={() => router.navigate('/account')} />
           </View>
         )}
       </Card>

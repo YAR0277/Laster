@@ -1,9 +1,10 @@
 // Home: request a haul, hauls in progress, and what fits.
-import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, Screen, T, WHAT_FITS } from '@laster/common/ui';
+import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, Screen, T, TitleRow, WHAT_FITS } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 
+import { AccountIcon } from '@/components/AccountIcon';
 import { HaulRow } from '@/components/HaulRow';
 import { useCustomer } from '@/data/customer';
 import { useTrip } from '@/data/trip';
@@ -36,18 +37,19 @@ export default function Home() {
         />
       }
     >
-      <View style={{ gap: 4, marginTop: 8 }}>
-        <T muted>{customer?.firstName ? `Hi ${customer.firstName}` : 'Hi there'}</T>
-        <H1>What needs moving?</H1>
-      </View>
+      <TitleRow account={<AccountIcon />}>
+        <View style={{ gap: 4 }}>
+          <T muted>{customer?.firstName ? `Hi ${customer.firstName}` : 'Hi there'}</T>
+          <H1>What needs moving?</H1>
+        </View>
+      </TitleRow>
 
       <Card style={{ backgroundColor: colors.ink, gap: 14 }}>
         <H2 style={{ color: '#fff' }}>Get a truck, fast</H2>
         <T style={{ color: '#D1D5DB' }}>
           Snap a photo of your item, tell us where it’s going, and a local driver with a pickup truck hauls it.
         </T>
-        <Button title="Request a haul" onPress={() => router.push(customer ? '/new' : '/account')} />
-        {!customer ? <T small style={{ color: '#D1D5DB' }}>Log in or open an account first.</T> : null}
+        <Button title="Request a haul" onPress={() => router.push('/new')} />
       </Card>
 
       {active.length > 0 ? (

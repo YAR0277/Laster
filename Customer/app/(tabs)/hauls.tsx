@@ -1,15 +1,14 @@
 // My hauls: every haul the customer requested, newest first.
-import { Button, Empty, H1, Screen } from '@laster/common/ui';
+import { Button, Empty, H1, Screen, TitleRow } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
+import { AccountIcon } from '@/components/AccountIcon';
 import { HaulRow } from '@/components/HaulRow';
-import { useCustomer } from '@/data/customer';
 import { useTrip } from '@/data/trip';
 
 export default function Hauls() {
-  const { customer } = useCustomer();
   const { trips, refreshTrips } = useTrip();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -36,12 +35,10 @@ export default function Hauls() {
         />
       }
     >
-      <H1>My hauls</H1>
-      {!customer ? (
-        <Empty title="Log in to see your hauls" sub="Your hauls show up here once you have an account.">
-          <Button title="Log in or open account" onPress={() => router.push('/account')} />
-        </Empty>
-      ) : hauls.length === 0 ? (
+      <TitleRow account={<AccountIcon />}>
+        <H1>My hauls</H1>
+      </TitleRow>
+      {hauls.length === 0 ? (
         <Empty title="No hauls yet" sub="When you request a haul, it shows up here.">
           <Button title="Request a haul" onPress={() => router.push('/new')} />
         </Empty>

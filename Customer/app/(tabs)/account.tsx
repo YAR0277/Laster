@@ -1,13 +1,12 @@
-// Account: log in or open an account; then details, the saved payment card
-// (entered once, used for every haul), app info, log out and delete account.
+// Account (as in the shared design): who is signed in, your details, the saved
+// payment card (entered once, used for every haul), help, sign out.
 import { formatPhoneNumber } from '@laster/common';
-import { Button, Card, Choice, Divider, Field, H1, H2, Notice, Row, Screen, T, type NoticeKind } from '@laster/common/ui';
+import { Button, Card, Field, H1, H2, Notice, Row, Screen, splitName, T, TitleRow, type NoticeKind } from '@laster/common/ui';
 import { useStripe } from '@stripe/stripe-react-native';
-import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
-import { useAuth } from '@/data/auth';
+import { AccountIcon } from '@/components/AccountIcon';
 import { useCustomer, type Customer } from '@/data/customer';
 import { callApi } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
@@ -15,111 +14,14 @@ import { supabase } from '@/lib/supabase';
 type Msg = { kind: NoticeKind; text: string } | null;
 
 export default function Account() {
-  const { user } = useAuth();
   const { customer } = useCustomer();
-  return <Screen>{user && customer ? <SignedIn customer={customer} /> : <SignedOut />}</Screen>;
-}
-
-function SignedOut() {
-  const { setCustomer } = useCustomer();
-  const [mode, setMode] = useState<'login' | 'open'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [msg, setMsg] = useState<Msg>(null);
-
-  const login = async () => {
-    setMsg(null);
-    if (!email.trim() || !password) return setMsg({ kind: 'danger', text: 'Enter your email and password.' });
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) return setMsg({ kind: 'danger', text: error.message });
-    setPassword('');
-  };
-
-  const openAccount = async () => {
-    setMsg(null);
-    if (!firstName.trim() || !lastName.trim() || !phone.trim() || !email.trim() || !password) {
-      return setMsg({ kind: 'danger', text: 'Please fill in every field.' });
-    }
-    if (password.length < 6) return setMsg({ kind: 'danger', text: 'Use a password of at least 6 characters.' });
-
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-    if (error || !data.user) return setMsg({ kind: 'danger', text: error?.message ?? 'The account could not be opened.' });
-
-    const row = {
-      customer_id: data.user.id,
-      auth_user_id: data.user.id,
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      payment: 'No card saved',
-    };
-    const { error: customerError } = await supabase.from('customers').insert(row);
-    if (customerError) return setMsg({ kind: 'danger', text: customerError.message });
-
-    if (!data.session) {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) {
-        return setMsg({ kind: 'info', text: 'Your account is open. Check your email to confirm it, then log in.' });
-      }
-    }
-    setCustomer({
-      customerID: data.user.id,
-      firstName: row.first_name,
-      lastName: row.last_name,
-      phone: row.phone,
-      email: row.email,
-      payment: row.payment,
-    });
-    setPassword('');
-  };
-
-  return (
-    <>
-      <H1>Account</H1>
-      <T muted>Log in or open an account to request a haul.</T>
-      <Choice
-        value={mode}
-        onChange={(m) => {
-          setMode(m);
-          setMsg(null);
-        }}
-        options={[
-          { value: 'login', label: 'Log in' },
-          { value: 'open', label: 'Open account' },
-        ]}
-      />
-      <Card>
-        {mode === 'open' ? (
-          <>
-            <Field label="First name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
-            <Field label="Last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
-            <Field
-              label="Mobile phone"
-              value={phone}
-              onChangeText={(t) => setPhone(formatPhoneNumber(t))}
-              keyboardType="phone-pad"
-              hint="Your driver sees this number during a haul."
-            />
-          </>
-        ) : null}
-        <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
-        {msg ? <Notice kind={msg.kind} text={msg.text} /> : null}
-        {mode === 'login' ? <Button title="Log in" onPress={login} /> : <Button title="Open account" onPress={openAccount} />}
-      </Card>
-    </>
-  );
+  return <Screen>{customer ? <SignedIn customer={customer} /> : null}</Screen>;
 }
 
 function SignedIn({ customer }: { customer: Customer }) {
   const { setCustomer } = useCustomer();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
-  const [firstName, setFirstName] = useState(customer.firstName);
-  const [lastName, setLastName] = useState(customer.lastName);
+  const [name, setName] = useState(`${customer.firstName} ${customer.lastName}`.trim());
   const [phone, setPhone] = useState(formatPhoneNumber(customer.phone ?? ''));
   const [detailsMsg, setDetailsMsg] = useState<Msg>(null);
   const [cardMsg, setCardMsg] = useState<Msg>(null);
@@ -128,10 +30,11 @@ function SignedIn({ customer }: { customer: Customer }) {
 
   const save = async () => {
     setDetailsMsg(null);
-    if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
-      return setDetailsMsg({ kind: 'danger', text: 'Name and phone are required.' });
+    const { firstName, lastName } = splitName(name);
+    if (!firstName || phone.replace(/\D/g, '').length < 10) {
+      return setDetailsMsg({ kind: 'danger', text: 'Enter your name and a valid phone number.' });
     }
-    const update = { first_name: firstName.trim(), last_name: lastName.trim(), phone: phone.trim() };
+    const update = { first_name: firstName, last_name: lastName, phone: phone.trim() };
     const { error } = await supabase.from('customers').update(update).eq('customer_id', customer.customerID);
     if (error) return setDetailsMsg({ kind: 'danger', text: error.message });
     setCustomer({ ...customer, firstName: update.first_name, lastName: update.last_name, phone: update.phone });
@@ -182,7 +85,7 @@ function SignedIn({ customer }: { customer: Customer }) {
     }
   };
 
-  const logout = async () => {
+  const signOut = async () => {
     setAccountMsg(null);
     const { error } = await supabase.auth.signOut();
     if (error) return setAccountMsg({ kind: 'danger', text: error.message });
@@ -227,7 +130,9 @@ function SignedIn({ customer }: { customer: Customer }) {
 
   return (
     <>
-      <H1>Account</H1>
+      <TitleRow account={<AccountIcon />}>
+        <H1>Account</H1>
+      </TitleRow>
       <Card>
         <T muted small>Signed in as</T>
         <T bold>{customer.email}</T>
@@ -235,8 +140,7 @@ function SignedIn({ customer }: { customer: Customer }) {
 
       <Card>
         <H2>Your details</H2>
-        <Field label="First name" value={firstName} onChangeText={setFirstName} />
-        <Field label="Last name" value={lastName} onChangeText={setLastName} />
+        <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" />
         <Field
           label="Mobile phone"
           value={phone}
@@ -264,18 +168,14 @@ function SignedIn({ customer }: { customer: Customer }) {
       </Card>
 
       <Card>
-        <H2>About</H2>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T muted>App version</T>
-          <T>{Constants.expoConfig?.version ?? 'Unknown'}</T>
-        </Row>
-        <Divider />
-        <Button kind="ghost" title="lasterapp.com" onPress={() => Linking.openURL('https://lasterapp.com')} />
+        <H2>Help</H2>
+        <T muted>Problem with a haul? Contact us with the haul code from “My hauls”.</T>
+        <Button kind="secondary" title="lasterapp.com" onPress={() => Linking.openURL('https://lasterapp.com')} />
       </Card>
 
       {accountMsg ? <Notice kind={accountMsg.kind} text={accountMsg.text} /> : null}
-      <Button kind="secondary" title="Log out" onPress={logout} />
-      <Button kind="ghost" title="Delete account" onPress={deleteAccount} style={{ marginTop: 4 }} />
+      <Button kind="ghost" title="Sign out" onPress={signOut} />
+      <Button kind="ghost" small title="Delete account" onPress={deleteAccount} />
     </>
   );
 }

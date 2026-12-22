@@ -15,6 +15,7 @@ import {
   Row,
   Screen,
   T,
+  TitleRow,
   when,
 } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
@@ -24,6 +25,7 @@ import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
 import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 
+import { AccountIcon } from '@/components/AccountIcon';
 import { useDriver } from '@/data/driverProvider';
 import { useTrip } from '@/data/trip';
 import { callApi } from '@/lib/api';
@@ -179,16 +181,7 @@ export default function Earnings() {
     );
   };
 
-  if (!driver) {
-    return (
-      <Screen>
-        <H1 style={{ marginTop: 8 }}>Earnings</H1>
-        <Empty title="Log in to see your earnings">
-          <Button title="Log in" onPress={() => router.push('/account')} />
-        </Empty>
-      </Screen>
-    );
-  }
+  if (!driver) return null;
 
   const ready = transfers.reduce((sum, t) => sum + t.transfer_amount, 0);
   const paidOut = payouts.filter((p) => p.payout_status === 'paid').reduce((sum, p) => sum + p.net_payout, 0);
@@ -211,7 +204,9 @@ export default function Earnings() {
         />
       }
     >
-      <H1 style={{ marginTop: 8 }}>Earnings</H1>
+      <TitleRow account={<AccountIcon />}>
+        <H1>Earnings</H1>
+      </TitleRow>
 
       <Card style={{ backgroundColor: colors.ink }}>
         <Text style={{ color: '#9CA3AF', fontWeight: '700' }}>READY TO PAY OUT</Text>

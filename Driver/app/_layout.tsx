@@ -1,18 +1,57 @@
-import { colors, PhotoRecovery } from '@laster/common/ui';
+import { AuthScreen, colors, Loading, PhotoRecovery } from '@laster/common/ui';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { AuthProvider } from '@/data/auth';
+import { AccountIcon } from '@/components/AccountIcon';
+import Onboarding from '@/components/Onboarding';
+import { AuthProvider, useAuth } from '@/data/auth';
 import '@/data/backgroundLocationTask';
 import { DriverLocationProvider } from '@/data/driverLocationProvider';
-import { DriverProvider } from '@/data/driverProvider';
+import { DriverProvider, useDriver } from '@/data/driverProvider';
 import { TripProvider } from '@/data/trip';
+import { supabase } from '@/lib/supabase';
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
+
+/** Signed out: sign in. No driver record yet: become a driver. Otherwise: the app. */
+function Gate() {
+  const { user, loading } = useAuth();
+  const { driver, loading: driverLoading } = useDriver();
+  if (loading) return <Loading />;
+  if (!user) return <AuthScreen supabase={supabase} appName="Laster Driver" tagline="Earn with your truck. Pick the hauls you want." />;
+  if (driverLoading) return <Loading />;
+  if (!driver) {
+    return (
+      <>
+        <Onboarding />
+        <PhotoRecovery />
+      </>
+    );
+  }
+  return (
+    <>
+      <Stack
+        screenOptions={{
+          headerTintColor: colors.ink,
+          headerStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+          headerBackTitle: 'Back',
+          headerRight: () => <AccountIcon />,
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="haul/[id]" options={{ title: 'Current haul' }} />
+        <Stack.Screen name="vehicle" options={{ title: 'Vehicle & documents' }} />
+      </Stack>
+      <PhotoRecovery />
+    </>
+  );
+}
 
 export default function RootLayout() {
   return (
@@ -22,20 +61,7 @@ export default function RootLayout() {
           <DriverLocationProvider>
             <TripProvider>
               <StatusBar style="dark" />
-              <Stack
-                screenOptions={{
-                  headerTintColor: colors.ink,
-                  headerStyle: { backgroundColor: colors.bg },
-                  headerShadowVisible: false,
-                  contentStyle: { backgroundColor: colors.bg },
-                  headerBackTitle: 'Back',
-                }}
-              >
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="haul/[id]" options={{ title: 'Your haul' }} />
-                <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
-              </Stack>
-              <PhotoRecovery />
+              <Gate />
             </TripProvider>
           </DriverLocationProvider>
         </DriverProvider>
