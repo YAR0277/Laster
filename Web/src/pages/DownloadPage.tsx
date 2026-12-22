@@ -23,13 +23,15 @@ function DownloadPage() {
             Need something large picked up and delivered?
             Find a local pickup truck and driver.
           </p>
+          {/* The APK links always open the newest GitHub Release, so every
+              release must carry both Laster-Customer.apk and Laster-Driver.apk. */}
           <div className="download-options">
             <span className="download-link coming-soon">
               Google Play — Coming Soon
             </span>
             <a
               className="download-link"
-              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-13/Laster-Customer.apk"
+              href="https://github.com/YAR0277/Laster/releases/latest/download/Laster-Customer.apk"
               style={{ textDecoration: 'none' }}
             >
               Download APK
@@ -57,7 +59,7 @@ function DownloadPage() {
             </span>
             <a
               className="download-link"
-              href="https://github.com/YAR0277/Laster/releases/download/android-preview-2026-12-13/Laster-Driver.apk"
+              href="https://github.com/YAR0277/Laster/releases/latest/download/Laster-Driver.apk"
               style={{ textDecoration: 'none' }}
             >
               Download APK
