@@ -328,6 +328,44 @@ const PENDING_KEY = 'laster.pendingPhoto';
 let recovered: { key: string; photo: PickedPhoto } | null = null;
 const recoveryListeners = new Set<() => void>();
 
+/**
+ * Waits for the picker's answer. On Android the screen behind the camera can
+ * be recreated while the camera is open: the app keeps running, but the
+ * picker's promise never settles and the photo waits in Android's pending
+ * result. So when the app comes back to the foreground we also ask for that
+ * pending result, and take whichever answer arrives first.
+ */
+function pickerResult(launch: Promise<ImagePicker.ImagePickerResult>): Promise<ImagePicker.ImagePickerResult> {
+  if (Platform.OS !== 'android') return launch;
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (r: ImagePicker.ImagePickerResult) => {
+      if (done) return;
+      done = true;
+      sub.remove();
+      if (timer) clearTimeout(timer);
+      resolve(r);
+    };
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || done) return;
+      // Give the normal answer a moment to arrive first.
+      timer = setTimeout(async () => {
+        if (done) return;
+        const pending = await ImagePicker.getPendingResultAsync().catch(() => null);
+        if (pending && 'canceled' in pending && !pending.canceled && pending.assets?.length) finish(pending);
+      }, 1500);
+    });
+    launch.then(finish, (e) => {
+      if (done) return;
+      done = true;
+      sub.remove();
+      if (timer) clearTimeout(timer);
+      reject(e);
+    });
+  });
+}
+
 /** Opens the camera (or the library) and returns a compressed JPEG. */
 export async function takePhoto(source: 'camera' | 'library' = 'camera', recoveryKey?: string): Promise<PickedPhoto | null> {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, allowsEditing: false };
@@ -337,8 +375,9 @@ export async function takePhoto(source: 'camera' | 'library' = 'camera', recover
   }
   if (recoveryKey && Platform.OS === 'android') await AsyncStorage.setItem(PENDING_KEY, recoveryKey);
   try {
-    const r = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (r.canceled || !r.assets?.[0]?.base64) return null;
+    const r = await pickerResult(source === 'camera' ? ImagePicker.launchCameraAsync(opts) : ImagePicker.launchImageLibraryAsync(opts));
+    if (r.canceled) return null;
+    if (!r.assets?.[0]?.base64) throw new Error('The photo did not come back from the camera. Please take it again.');
     return { uri: r.assets[0].uri, base64: r.assets[0].base64 };
   } finally {
     if (recoveryKey && Platform.OS === 'android') await AsyncStorage.removeItem(PENDING_KEY);
