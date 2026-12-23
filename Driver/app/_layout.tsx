@@ -22,7 +22,7 @@ function Gate() {
   const { user, loading } = useAuth();
   const { driver, loading: driverLoading } = useDriver();
   if (loading) return <Loading />;
-  if (!user) return <AuthScreen supabase={supabase} appName="Laster Driver" tagline="Earn with your truck. Pick the hauls you want." />;
+  if (!user) return <AuthScreen supabase={supabase} app="driver" appName="Laster Driver" tagline="Earn with your truck. Pick the hauls you want." />;
   if (driverLoading) return <Loading />;
   if (!driver) {
     return (

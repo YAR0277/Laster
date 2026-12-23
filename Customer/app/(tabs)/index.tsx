@@ -1,10 +1,9 @@
-// Home: request a haul, hauls in progress, and what fits.
-import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H1, H2, HAUL_CATEGORIES, Screen, T, TitleRow } from '@laster/common/ui';
+// Home: request a haul, hauls in progress, and what needs moving.
+import { ACTIVE_HAUL_STATUSES, Button, Card, colors, H2, HAUL_CATEGORIES, Screen, T } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 
-import { AccountIcon } from '@/components/AccountIcon';
 import { HaulRow } from '@/components/HaulRow';
 import { useTrip } from '@/data/trip';
 
@@ -31,6 +30,7 @@ export default function Home() {
 
   return (
     <Screen
+      edges={[]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -42,11 +42,7 @@ export default function Home() {
         />
       }
     >
-      <TitleRow account={<AccountIcon />}>
-        <H1>What needs moving?</H1>
-      </TitleRow>
-
-      <Card style={{ backgroundColor: colors.ink, gap: 14 }}>
+      <Card style={{ backgroundColor: colors.charcoal, gap: 14 }}>
         <H2 style={{ color: '#fff' }}>Get a truck, fast</H2>
         <T style={{ color: '#D1D5DB' }}>
           Snap a photo of your item, tell us where it’s going, and a local driver with a pickup truck hauls it.
@@ -64,7 +60,7 @@ export default function Home() {
       ) : null}
 
       <View style={{ gap: 10 }}>
-        <H2>What fits</H2>
+        <H2>What needs moving?</H2>
         {PAIRS.map((pair) => (
           <View key={pair[0].title} style={{ flexDirection: 'row', gap: 10 }}>
             {pair.map((c) => (

@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Logo, type LogoApp } from './brand';
 import { Button, Field, H1, Notice, Row, Screen, T } from './components';
 import { colors, radius } from './theme';
 
@@ -51,7 +52,7 @@ export function PasswordField({ label, hint, ...props }: Omit<TextInputProps, 's
 
 // ---------- Account icon ----------
 /**
- * The small account icon shown top-right on every page: orange with the
+ * The small account icon shown top-right on every page: charcoal with the
  * user's first name underneath when signed in, grey when signed out.
  */
 export function AccountButton({ name, signedIn, onPress }: { name?: string | null; signedIn: boolean; onPress?: () => void }) {
@@ -65,7 +66,7 @@ export function AccountButton({ name, signedIn, onPress }: { name?: string | nul
       accessibilityLabel={signedIn ? `Account${first ? `, signed in as ${first}` : ''}` : 'Not signed in'}
       style={({ pressed }) => ({ alignItems: 'center', maxWidth: 96, opacity: pressed ? 0.6 : 1 })}
     >
-      <Ionicons name={signedIn ? 'person-circle' : 'person-circle-outline'} size={30} color={signedIn ? colors.brand : colors.faint} />
+      <Ionicons name={signedIn ? 'person-circle' : 'person-circle-outline'} size={30} color={signedIn ? colors.charcoal : colors.faint} />
       {signedIn && first ? (
         <Text style={{ fontSize: 12, fontWeight: '700', color: colors.ink, marginTop: -2 }} numberOfLines={1}>
           {first}
@@ -100,7 +101,17 @@ export function splitName(full: string) {
  * account's metadata (first_name, last_name, phone); each app creates its own
  * customer or driver record from them after sign-in.
  */
-export function AuthScreen({ supabase, appName, tagline }: { supabase: SupabaseClient; appName: string; tagline: string }) {
+export function AuthScreen({
+  supabase,
+  appName,
+  tagline,
+  app,
+}: {
+  supabase: SupabaseClient;
+  appName: string;
+  tagline: string;
+  app: LogoApp;
+}) {
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -180,7 +191,10 @@ export function AuthScreen({ supabase, appName, tagline }: { supabase: SupabaseC
     <Screen>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 32, marginBottom: 8 }}>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ fontSize: 40, fontWeight: '900', color: colors.brand, letterSpacing: -1 }}>{appName}</Text>
+          <Row style={{ gap: 12 }}>
+            <Logo app={app} size={48} />
+            <Text style={{ flexShrink: 1, fontSize: 40, fontWeight: '900', color: colors.charcoal, letterSpacing: -1 }}>{appName}</Text>
+          </Row>
           <T muted>{tagline}</T>
         </View>
         <AccountButton signedIn={false} />
@@ -191,7 +205,6 @@ export function AuthScreen({ supabase, appName, tagline }: { supabase: SupabaseC
 
       {mode === 'signin' && (
         <>
-          <H1>Sign in</H1>
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="password" />
           <Button title="Sign in" onPress={signIn} disabled={!cleanEmail || !password} />

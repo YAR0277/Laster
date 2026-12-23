@@ -1,4 +1,4 @@
-import { AuthScreen, colors, Loading, PhotoRecovery } from '@laster/common/ui';
+import { AppHeader, AuthScreen, colors, Loading, PhotoRecovery } from '@laster/common/ui';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,18 +19,22 @@ function Gate() {
   const { user, loading } = useAuth();
   const { customer, loading: customerLoading } = useCustomer();
   if (loading) return <Loading />;
-  if (!user) return <AuthScreen supabase={supabase} appName="Laster" tagline="We do bulky better!" />;
+  if (!user) return <AuthScreen supabase={supabase} app="customer" appName="Laster" tagline="We do bulky better!" />;
   if (customerLoading || !customer) return <Loading />;
   return (
     <>
       <Stack
         screenOptions={{
-          headerTintColor: colors.ink,
-          headerStyle: { backgroundColor: colors.bg },
-          headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
-          headerBackTitle: 'Back',
-          headerRight: () => <AccountIcon />,
+          header: ({ options, back, navigation, route }) => (
+            <AppHeader
+              app="customer"
+              title={options.title ?? ''}
+              onBack={back ? navigation.goBack : undefined}
+              showLogo={route.name !== 'new'}
+              account={<AccountIcon />}
+            />
+          ),
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

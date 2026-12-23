@@ -1,12 +1,11 @@
 // Account (as in the shared design): who is signed in, your details, the saved
 // payment card (entered once, used for every haul), help, sign out.
 import { formatPhoneNumber } from '@laster/common';
-import { Button, Card, Field, H1, H2, Notice, Row, Screen, splitName, T, TitleRow, type NoticeKind } from '@laster/common/ui';
+import { Button, Card, Field, H2, Notice, Row, Screen, splitName, T, type NoticeKind } from '@laster/common/ui';
 import { useStripe } from '@stripe/stripe-react-native';
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
-import { AccountIcon } from '@/components/AccountIcon';
 import { useCustomer, type Customer } from '@/data/customer';
 import { callApi } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
@@ -15,7 +14,7 @@ type Msg = { kind: NoticeKind; text: string } | null;
 
 export default function Account() {
   const { customer } = useCustomer();
-  return <Screen>{customer ? <SignedIn customer={customer} /> : null}</Screen>;
+  return <Screen edges={[]}>{customer ? <SignedIn customer={customer} /> : null}</Screen>;
 }
 
 function SignedIn({ customer }: { customer: Customer }) {
@@ -130,9 +129,6 @@ function SignedIn({ customer }: { customer: Customer }) {
 
   return (
     <>
-      <TitleRow account={<AccountIcon />}>
-        <H1>Account</H1>
-      </TitleRow>
       <Card>
         <T muted small>Signed in as</T>
         <T bold>{customer.email}</T>

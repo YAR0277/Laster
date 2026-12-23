@@ -16,7 +16,6 @@ import {
   Notice,
   Row,
   Screen,
-  WHAT_FITS,
 } from '@laster/common/ui';
 import { File } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -197,9 +196,8 @@ export default function RequestHaul() {
     <Screen edges={[]}>
       <Card>
         <H2>1. What</H2>
-        <PhotoBox label="Photo of the item" photo={photo} onPick={setPhoto} />
+        <PhotoBox label="Photo of the item" photo={photo} onPick={setPhoto} allowLibrary={false} />
         <Field label="What is it?" value={what} onChangeText={setWhat} placeholder="e.g. Grey 3-seat sofa" maxLength={200} />
-        <Notice text={WHAT_FITS} />
       </Card>
 
       <Card>

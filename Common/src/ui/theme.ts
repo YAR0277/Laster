@@ -1,9 +1,11 @@
-// Laster look: light backgrounds, orange brand (from the shared design).
+// Laster look: light backgrounds; charcoal brand (the logo's tile), orange for
+// what you tap (buttons, links, the selected tab).
 export const colors = {
   brand: '#F26B1D',
   brandDark: '#C2530F',
   brandSoft: '#FFF1E8',
   ink: '#111827',
+  charcoal: '#2E333D', // the logo's tile
   text: '#1F2937',
   muted: '#6B7280',
   faint: '#9CA3AF',
