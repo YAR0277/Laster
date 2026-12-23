@@ -20,12 +20,10 @@ import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 
 import { formatPhoneNumber } from '../../Common/src/utils/phone';
-import { LicenseScanner } from '@/components/LicenseScanner';
 import { useAuth } from '@/data/auth';
 import type { Driver } from '@/data/driver';
 import { useDriver } from '@/data/driverProvider';
 import { mapDriverRow } from '@/data/driverRow';
-import type { LicenseData } from '@/lib/aamva';
 import { supabase } from '@/lib/supabase';
 
 async function uploadTruckPhoto(photo: PickedPhoto): Promise<string> {
@@ -63,8 +61,6 @@ export function VehicleForm({ existing, onSaved, submitLabel }: { existing: Driv
   const [insuranceCompany, setInsuranceCompany] = useState(v(existing?.insuranceCompany));
   const [insurancePolicy, setInsurancePolicy] = useState(v(existing?.insurancePolicy));
   const [insuranceExpires, setInsuranceExpires] = useState(v(existing?.insuranceExpirationDate));
-  const [scanning, setScanning] = useState(false);
-  const [scanned, setScanned] = useState(false);
   const [certified, setCertified] = useState(existing?.certificationAccepted ?? false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -167,20 +163,8 @@ export function VehicleForm({ existing, onSaved, submitLabel }: { existing: Driv
     }
   };
 
-  /** Fills the license fields from the barcode on the back of the license. */
-  const fillFromLicense = (d: LicenseData) => {
-    setScanning(false);
-    if (d.licenseNumber) setLicenseNumber(d.licenseNumber);
-    if (d.state) setLicenseState(d.state);
-    if (d.dateOfBirth) setDateOfBirth(d.dateOfBirth);
-    if (d.expires) setLicenseExpires(d.expires);
-    if (needsDetails && !name.trim() && (d.firstName || d.lastName)) setName(`${d.firstName} ${d.lastName}`.trim());
-    setScanned(true);
-  };
-
   return (
     <View style={{ gap: 16 }}>
-      <LicenseScanner visible={scanning} onClose={() => setScanning(false)} onScanned={fillFromLicense} />
       {needsDetails ? (
         <Card>
           <H2>Your details</H2>
@@ -228,8 +212,6 @@ export function VehicleForm({ existing, onSaved, submitLabel }: { existing: Driv
         <H2>Documents</H2>
         <T small muted>Only Laster staff can see these. Used to verify you before approval.</T>
         <T bold>Driver&apos;s license</T>
-        <Button small kind="secondary" title="Scan the back of your license" onPress={() => setScanning(true)} />
-        {scanned ? <Notice kind="success" text="Filled in from your license. Please check the details." /> : null}
         <Row gap={10}>
           <View style={{ flex: 2 }}>
             <Field label="License number" value={licenseNumber} onChangeText={setLicenseNumber} autoCapitalize="characters" />
