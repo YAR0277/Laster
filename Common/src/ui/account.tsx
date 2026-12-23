@@ -193,7 +193,13 @@ export function AuthScreen({
         <View style={{ flex: 1, gap: 6 }}>
           <Row style={{ gap: 12 }}>
             <Logo app={app} size={48} />
-            <Text style={{ flexShrink: 1, fontSize: 40, fontWeight: '900', color: colors.charcoal, letterSpacing: -1 }}>{appName}</Text>
+            <Text
+              style={{ flexShrink: 1, fontSize: 40, fontWeight: '900', color: colors.charcoal, letterSpacing: -1 }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {appName}
+            </Text>
           </Row>
           <T muted>{tagline}</T>
         </View>

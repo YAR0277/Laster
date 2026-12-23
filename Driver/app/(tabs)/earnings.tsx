@@ -8,14 +8,12 @@ import {
   colors,
   Divider,
   Empty,
-  H1,
   H2,
   money,
   Notice,
   Row,
   Screen,
   T,
-  TitleRow,
   when,
 } from '@laster/common/ui';
 import { router, useFocusEffect } from 'expo-router';
@@ -25,7 +23,6 @@ import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
 import 'react-native-get-random-values';
 import { v4 as uuidv4 } from 'uuid';
 
-import { AccountIcon } from '@/components/AccountIcon';
 import { useDriver } from '@/data/driverProvider';
 import { useTrip } from '@/data/trip';
 import { callApi } from '@/lib/api';
@@ -193,6 +190,7 @@ export default function Earnings() {
 
   return (
     <Screen
+      edges={[]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -204,11 +202,8 @@ export default function Earnings() {
         />
       }
     >
-      <TitleRow account={<AccountIcon />}>
-        <H1>Earnings</H1>
-      </TitleRow>
 
-      <Card style={{ backgroundColor: colors.ink }}>
+      <Card style={{ backgroundColor: colors.charcoal }}>
         <Text style={{ color: '#9CA3AF', fontWeight: '700' }}>READY TO PAY OUT</Text>
         <Text style={{ color: '#fff', fontSize: 40, fontWeight: '900' }}>{money(ready)}</Text>
         <Row style={{ justifyContent: 'space-between' }}>

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@laster/common/ui';
+import { AppHeader, colors } from '@laster/common/ui';
 import { Tabs } from 'expo-router';
+
+import { AccountIcon } from '@/components/AccountIcon';
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        header: ({ options }) => <AppHeader app="driver" title={options.title ?? ''} account={<AccountIcon />} />,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },

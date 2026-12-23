@@ -300,7 +300,7 @@ export function Avatar({ name, uri, size = 48 }: { name: string; uri?: string | 
   const st = { width: size, height: size, borderRadius: size / 2 };
   if (uri) return <RemoteImage uri={uri} style={st} />;
   return (
-    <View style={[st, { backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }]}>
+    <View style={[st, { backgroundColor: colors.charcoal, alignItems: 'center', justifyContent: 'center' }]}>
       <Text style={{ color: '#fff', fontWeight: '800', fontSize: size / 2.6 }}>{initials(name)}</Text>
     </View>
   );

@@ -21,7 +21,6 @@ import { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
 import { formatPhoneNumber } from '../../../Common/src/utils/phone';
-import { AccountIcon } from '@/components/AccountIcon';
 import { useAuth } from '@/data/auth';
 import type { Driver } from '@/data/driver';
 import { useDriverLocation } from '@/data/driverLocationProvider';
@@ -129,14 +128,13 @@ function DriverAccount({ driver }: { driver: Driver }) {
   const approved = driver.accountStatus;
 
   return (
-    <Screen>
-      <Row gap={14} style={{ marginTop: 8 }}>
+    <Screen edges={[]}>
+      <Row gap={14}>
         <Avatar name={name} size={64} />
         <View style={{ flex: 1 }}>
           <H1 style={{ fontSize: 24 }}>{name || 'Driver'}</H1>
           <T muted small>{user?.email ?? driver.email}</T>
         </View>
-        <AccountIcon />
       </Row>
 
       <Card style={{ borderWidth: 2, borderColor: approved ? colors.success : colors.warn }}>
@@ -193,8 +191,13 @@ function DriverAccount({ driver }: { driver: Driver }) {
       </Card>
 
       <Button kind="secondary" title="Contact support" onPress={() => Linking.openURL('https://lasterapp.com')} />
-      <Button kind="ghost" title="Sign out" onPress={signOut} />
-      <Button kind="ghost" small title="Delete account" onPress={deleteAccount} />
+      <Button kind="secondary" title="Sign out" onPress={signOut} />
+
+      <Card style={{ borderWidth: 1, borderColor: colors.danger }}>
+        <H2 style={{ color: colors.danger }}>Danger zone</H2>
+        <T muted>Deleting your account removes all your personal data from Laster. Your haul records are kept. This cannot be undone.</T>
+        <Button kind="dangerOutline" title="Delete account" onPress={deleteAccount} />
+      </Card>
     </Screen>
   );
 }

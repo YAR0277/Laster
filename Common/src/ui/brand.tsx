@@ -61,7 +61,7 @@ export function AppHeader({
         </Pressable>
       ) : null}
       {showLogo ? <Logo app={app} /> : null}
-      <Text style={{ flex: 1, fontSize: 26, fontWeight: '700', color: colors.charcoal, letterSpacing: -0.3 }} numberOfLines={1}>
+      <Text style={{ flex: 1, fontSize: 26, fontWeight: '700', color: colors.charcoal, letterSpacing: -0.3 }} numberOfLines={2}>
         {title}
       </Text>
       {account}

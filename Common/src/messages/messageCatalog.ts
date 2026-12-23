@@ -160,9 +160,8 @@ export const messageCatalog: Record<MessageCode, AppMessage> = {
       'You cannot delete your driver account while you have an accepted trip. Please complete or abort your current trip first.',
   },
   'TRP-036': {
-    title: 'Delete Account',
-    message:
-      'This will permanently delete your Laster driver account and associated data. This action cannot be undone.',
+    title: 'Delete account',
+    message: 'This removes all your personal data from Laster. Haul records are kept. This cannot be undone.',
   },
   'TRP-037': {
     title: 'Delete Account Error',

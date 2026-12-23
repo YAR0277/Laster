@@ -9,7 +9,6 @@ import {
   colors,
   driverStatusLabel,
   Empty,
-  H1,
   H2,
   money,
   Notice,
@@ -19,7 +18,6 @@ import {
   Screen,
   T,
   timeAgo,
-  TitleRow,
 } from '@laster/common/ui';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
@@ -27,7 +25,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 
-import { AccountIcon } from '@/components/AccountIcon';
 import { useDriverLocation } from '@/data/driverLocationProvider';
 import { useDriver } from '@/data/driverProvider';
 import { DEFAULT_TRIP_SEARCH_RADIUS_MILES, getTripSearchRadiusMiles } from '@/data/settings';
@@ -171,10 +168,7 @@ export default function Offers() {
   if (!driver) return null;
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <TitleRow account={<AccountIcon />}>
-        <H1>Offers</H1>
-      </TitleRow>
+    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
 
       {!approved ? (
         <Card>
@@ -198,7 +192,7 @@ export default function Offers() {
 
       {activeHaul ? (
         <Pressable onPress={() => router.push(`/haul/${activeHaul.tripID}`)}>
-          <Card style={{ backgroundColor: colors.ink }}>
+          <Card style={{ backgroundColor: colors.charcoal }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge text={driverStatusLabel(activeHaul.status)} color={colors.ink} bg={colors.brand} />
               <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{money(activeHaul.payout)}</Text>
