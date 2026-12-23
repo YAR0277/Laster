@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { formatPhoneNumber } from '../utils/phone';
 import { Logo, type LogoApp } from './brand';
 import { Button, Field, H1, Notice, Row, Screen, T } from './components';
 import { colors, radius } from './theme';
@@ -228,7 +229,7 @@ export function AuthScreen({
           <Field
             label="Mobile phone"
             value={phone}
-            onChangeText={setPhone}
+            onChangeText={(t) => setPhone(formatPhoneNumber(t))}
             keyboardType="phone-pad"
             autoComplete="tel"
             hint="Shared with the other person on a haul so you can reach each other."
@@ -243,10 +244,9 @@ export function AuthScreen({
       {mode === 'verify' && (
         <>
           <H1>Verify your email</H1>
-          <T muted>We sent an email to {cleanEmail}. Enter the code from it, or tap the link in it and then come back here.</T>
+          <T muted>We sent an email to {cleanEmail}. Enter the 6-digit code from it.</T>
           <Field label="Code" value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={8} autoComplete="one-time-code" />
           <Button title="Verify code" onPress={verify} disabled={code.trim().length < 6} />
-          <Button kind="secondary" title="I tapped the link — sign me in" onPress={signIn} disabled={!password} />
           <Row style={{ justifyContent: 'space-between' }}>
             <Button
               kind="ghost"
