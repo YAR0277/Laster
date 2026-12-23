@@ -56,6 +56,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Laster Driver uses the camera to scan the barcode on your driver's license.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "../Common/assets/branding/laster-driver-logo.png",
