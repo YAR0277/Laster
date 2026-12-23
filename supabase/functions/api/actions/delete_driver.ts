@@ -1,5 +1,11 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { BLANK_DRIVER_ON_TRIP, folderFiles, removeFiles, storageFile } from '../personalData.ts';
+
+function json(body: unknown, status: number) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
 export const handle = async (req: Request): Promise<Response> => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -81,7 +87,7 @@ export const handle = async (req: Request): Promise<Response> => {
         .from('trips')
         .select('trip_id')
         .eq('driver_id', user.id)
-        .eq('status', 'Accepted')
+        .in('status', ['Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'])
         .limit(1)
         .maybeSingle();
 
@@ -103,7 +109,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({
           error:
-            'You cannot delete your driver account while you have an accepted haul. Please complete or abort your current haul first.',
+            'You have a haul under way. Finish it before deleting your account.',
         }),
         {
           status: 409,
@@ -114,6 +120,43 @@ export const handle = async (req: Request): Promise<Response> => {
       );
     }
 
+    // 1. The driver's truck photos and documents.
+    const { data: driverRow, error: driverReadError } = await admin
+      .from('drivers')
+      .select('truck_photo, insurance_card_path')
+      .eq('driver_id', user.id)
+      .maybeSingle();
+    if (driverReadError) {
+      return json({ error: `The driver account could not be read: ${driverReadError.message}` }, 500);
+    }
+    const { data: trips, error: tripsError } = await admin
+      .from('trips')
+      .select('truck_photo')
+      .eq('driver_id', user.id);
+    if (tripsError) {
+      return json({ error: `The driver's hauls could not be read: ${tripsError.message}` }, 500);
+    }
+    try {
+      await removeFiles(admin, [
+        storageFile(driverRow?.truck_photo, supabaseUrl),
+        ...(trips ?? []).map((t) => storageFile(t.truck_photo, supabaseUrl)),
+        driverRow?.insurance_card_path ? { bucket: 'driver-documents', path: driverRow.insurance_card_path } : null,
+        ...(await folderFiles(admin, 'driver-documents', user.id)),
+      ]);
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : 'The photos could not be deleted.' }, 500);
+    }
+
+    // 2. The driver's name, truck, truck photo link and location on their hauls.
+    const { error: blankError } = await admin
+      .from('trips')
+      .update(BLANK_DRIVER_ON_TRIP)
+      .eq('driver_id', user.id);
+    if (blankError) {
+      return json({ error: `The driver's hauls could not be updated: ${blankError.message}` }, 500);
+    }
+
+    // 3. The account itself (its hauls keep a NULL driver_id).
     const { error: driverError } = await admin
       .from('drivers')
       .delete()

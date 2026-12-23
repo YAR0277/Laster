@@ -1,5 +1,13 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { BLANK_CUSTOMER_ON_TRIP, removeFiles, storageFile } from '../personalData.ts';
+
+const STRIPE_API_VERSION = '2026-09-30.endive';
+
+function json(body: unknown, status: number) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
 export const handle = async (req: Request): Promise<Response> => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -53,11 +61,13 @@ export const handle = async (req: Request): Promise<Response> => {
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
+    // Not while a haul is waiting for a driver or under way: it still needs
+    // the addresses and the phone number.
     const { data: acceptedTrip, error: tripError } = await admin
       .from('trips')
       .select('trip_id')
       .eq('customer_id', user.id)
-      .eq('status', 'Accepted')
+      .in('status', ['Requested', 'Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'])
       .limit(1)
       .maybeSingle();
 
@@ -77,7 +87,7 @@ export const handle = async (req: Request): Promise<Response> => {
       return new Response(
         JSON.stringify({
           error:
-            'You cannot delete your customer account while you have an accepted haul. Please complete or abort your current haul first.',
+            'You have a haul waiting for a driver or under way. Finish or cancel it before deleting your account.',
         }),
         {
           status: 409,
@@ -86,6 +96,61 @@ export const handle = async (req: Request): Promise<Response> => {
       );
     }
 
+    // 1. The saved card: delete the customer at Stripe.
+    const { data: customerRow, error: customerReadError } = await admin
+      .from('customers')
+      .select('stripe_customer_id')
+      .eq('customer_id', user.id)
+      .maybeSingle();
+    if (customerReadError) {
+      return json({ error: `The customer account could not be read: ${customerReadError.message}` }, 500);
+    }
+    const stripeCustomerId = customerRow?.stripe_customer_id;
+    if (stripeCustomerId) {
+      const stripeSecretKey = Deno.env.get('STRIPE_SECRET_KEY');
+      if (!stripeSecretKey) return json({ error: 'Server configuration error.' }, 500);
+      const result = await fetch(`https://api.stripe.com/v1/customers/${encodeURIComponent(stripeCustomerId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${stripeSecretKey}`, 'Stripe-Version': STRIPE_API_VERSION },
+      });
+      if (!result.ok) {
+        const data = await result.json().catch(() => null);
+        if (data?.error?.code !== 'resource_missing') {
+          console.error('Stripe customer delete failed:', result.status, data?.error?.code);
+          return json({ error: 'Your saved card could not be removed. Please try again.' }, 502);
+        }
+      }
+    }
+
+    // 2. Photos of the customer's items on their hauls.
+    const { data: trips, error: tripsError } = await admin
+      .from('trips')
+      .select('cargo_photo, loaded_photo, delivered_photo')
+      .eq('customer_id', user.id);
+    if (tripsError) {
+      return json({ error: `The customer's hauls could not be read: ${tripsError.message}` }, 500);
+    }
+    try {
+      await removeFiles(
+        admin,
+        (trips ?? []).flatMap((t) =>
+          [t.cargo_photo, t.loaded_photo, t.delivered_photo].map((url) => storageFile(url, supabaseUrl)),
+        ),
+      );
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : 'The photos could not be deleted.' }, 500);
+    }
+
+    // 3. The customer's name, phone, addresses and photo links on their hauls.
+    const { error: blankError } = await admin
+      .from('trips')
+      .update(BLANK_CUSTOMER_ON_TRIP)
+      .eq('customer_id', user.id);
+    if (blankError) {
+      return json({ error: `The customer's hauls could not be updated: ${blankError.message}` }, 500);
+    }
+
+    // 4. The account itself (its hauls keep a NULL customer_id).
     const { error: customerError } = await admin
       .from('customers')
       .delete()

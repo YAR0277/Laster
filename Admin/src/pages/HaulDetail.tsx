@@ -65,7 +65,7 @@ export default function HaulDetail() {
         <div className="card stack">
           <h2>People</h2>
           <div className="facts">
-            <Fact label="Customer" value={trip.customer_first_name} />
+            <Fact label="Customer" value={trip.customer_id ? trip.customer_first_name : 'Deleted account'} />
             <Fact label="Customer phone" value={trip.phone} />
             <Fact label="Driver" value={trip.driver_id ? <Link to={`/drivers/${trip.driver_id}`}>{trip.driver_first_name || 'Driver'}</Link> : null} />
             <Fact label="Truck" value={trip.truck} />
