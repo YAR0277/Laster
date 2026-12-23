@@ -1,7 +1,7 @@
 // Account (as in the shared design): who is signed in, your details, the saved
 // payment card (entered once, used for every haul), help, sign out.
 import { formatPhoneNumber } from '@laster/common';
-import { Button, Card, Field, H2, Notice, Row, Screen, splitName, T, type NoticeKind } from '@laster/common/ui';
+import { Button, Card, colors, Field, H2, Notice, Row, Screen, splitName, T, type NoticeKind } from '@laster/common/ui';
 import { useStripe } from '@stripe/stripe-react-native';
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
@@ -25,6 +25,7 @@ function SignedIn({ customer }: { customer: Customer }) {
   const [detailsMsg, setDetailsMsg] = useState<Msg>(null);
   const [cardMsg, setCardMsg] = useState<Msg>(null);
   const [accountMsg, setAccountMsg] = useState<Msg>(null);
+  const [signOutMsg, setSignOutMsg] = useState<Msg>(null);
   const hasCard = !!customer.paymentMethodLast4;
 
   const save = async () => {
@@ -85,9 +86,9 @@ function SignedIn({ customer }: { customer: Customer }) {
   };
 
   const signOut = async () => {
-    setAccountMsg(null);
+    setSignOutMsg(null);
     const { error } = await supabase.auth.signOut();
-    if (error) return setAccountMsg({ kind: 'danger', text: error.message });
+    if (error) return setSignOutMsg({ kind: 'danger', text: error.message });
     setCustomer(null);
   };
 
@@ -168,9 +169,15 @@ function SignedIn({ customer }: { customer: Customer }) {
         <Button kind="secondary" title="lasterapp.com" onPress={() => Linking.openURL('https://lasterapp.com')} />
       </Card>
 
-      {accountMsg ? <Notice kind={accountMsg.kind} text={accountMsg.text} /> : null}
-      <Button kind="ghost" title="Sign out" onPress={signOut} />
-      <Button kind="ghost" small title="Delete account" onPress={deleteAccount} />
+      {signOutMsg ? <Notice kind={signOutMsg.kind} text={signOutMsg.text} /> : null}
+      <Button kind="secondary" title="Sign out" onPress={signOut} />
+
+      <Card style={{ borderWidth: 1, borderColor: colors.danger }}>
+        <H2 style={{ color: colors.danger }}>Danger zone</H2>
+        <T muted>Deleting your account removes your profile, sign-in and saved card from Laster. Your past hauls are kept, including the details on them. This cannot be undone.</T>
+        {accountMsg ? <Notice kind={accountMsg.kind} text={accountMsg.text} /> : null}
+        <Button kind="dangerOutline" title="Delete account" onPress={deleteAccount} />
+      </Card>
     </>
   );
 }

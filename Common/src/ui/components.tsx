@@ -111,7 +111,7 @@ export function T({ children, style, muted, bold, small, center, numberOfLines }
 }
 
 // ---------- Controls ----------
-type BtnKind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dark';
+type BtnKind = 'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'ghost' | 'dark';
 
 /** Shows a spinner while an async onPress is running. */
 export function Button({ title, onPress, kind = 'primary', loading, disabled, style, small, icon }: {
@@ -126,8 +126,8 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, st
 }) {
   const [busy, setBusy] = useState(false);
   const isLoading = loading || busy;
-  const bg = { primary: colors.brand, secondary: colors.card, danger: colors.danger, ghost: 'transparent', dark: colors.ink }[kind];
-  const fg = { primary: '#fff', secondary: colors.ink, danger: '#fff', ghost: colors.brand, dark: '#fff' }[kind];
+  const bg = { primary: colors.brand, secondary: colors.card, danger: colors.danger, dangerOutline: colors.card, ghost: 'transparent', dark: colors.ink }[kind];
+  const fg = { primary: '#fff', secondary: colors.ink, danger: '#fff', dangerOutline: colors.danger, ghost: colors.brand, dark: '#fff' }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -149,6 +149,7 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, st
         small && { paddingVertical: 9, paddingHorizontal: 14 },
         { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
         kind === 'secondary' && { borderWidth: 1, borderColor: colors.line },
+        kind === 'dangerOutline' && { borderWidth: 1, borderColor: colors.danger },
         style,
       ]}
     >
