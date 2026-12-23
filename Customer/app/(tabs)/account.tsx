@@ -98,13 +98,13 @@ function SignedIn({ customer }: { customer: Customer }) {
       .from('trips')
       .select('trip_id')
       .eq('customer_id', customer.customerID)
-      .in('status', ['Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'])
+      .in('status', ['Requested', 'Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'])
       .limit(1)
       .maybeSingle();
     if (error) return setAccountMsg({ kind: 'danger', text: error.message });
-    if (active) return setAccountMsg({ kind: 'warn', text: 'You have a haul in progress. Finish it before deleting your account.' });
+    if (active) return setAccountMsg({ kind: 'warn', text: 'You have a haul waiting for a driver or under way. Finish or cancel it before deleting your account.' });
 
-    Alert.alert('Delete account', 'This closes your account. Haul records are kept. This cannot be undone.', [
+    Alert.alert('Delete account', 'This removes all your personal data from Laster. Haul records are kept. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete account',
@@ -174,7 +174,7 @@ function SignedIn({ customer }: { customer: Customer }) {
 
       <Card style={{ borderWidth: 1, borderColor: colors.danger }}>
         <H2 style={{ color: colors.danger }}>Danger zone</H2>
-        <T muted>Deleting your account removes your profile, sign-in and saved card from Laster. Your past hauls are kept, including the details on them. This cannot be undone.</T>
+        <T muted>Deleting your account removes all your personal data from Laster. Your haul records are kept. This cannot be undone.</T>
         {accountMsg ? <Notice kind={accountMsg.kind} text={accountMsg.text} /> : null}
         <Button kind="dangerOutline" title="Delete account" onPress={deleteAccount} />
       </Card>
