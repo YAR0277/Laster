@@ -1,12 +1,12 @@
 // Earnings: what is ready to pay out, payout setup (Stripe recipient account),
-// Instant Payout with its fee shown first, the 2-week schedule, and history.
+// Instant Payout with its fee shown first, the 2-week schedule, then payouts
+// and hauls as two separate lists.
 import { getAppMessage, MESSAGE_CODES } from '@laster/common';
 import {
   Badge,
   Button,
   Card,
   colors,
-  Divider,
   Empty,
   H2,
   money,
@@ -266,8 +266,9 @@ export default function Earnings() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <H2>History</H2>
-        {history.length === 0 && payouts.length === 0 ? <Empty title="No earnings yet" sub="Completed hauls and payouts show up here." /> : null}
+        <H2>Payouts</H2>
+        <T small muted>Money sent to your bank.</T>
+        {payouts.length === 0 ? <Empty title="No payouts yet" sub="Each payout to your bank shows up here." /> : null}
         {payouts.map((p) => (
           <Card key={p.payout_id} style={{ paddingVertical: 12, gap: 4 }}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -287,7 +288,12 @@ export default function Earnings() {
             </Row>
           </Card>
         ))}
-        {history.length ? <Divider /> : null}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <H2>Hauls</H2>
+        <T small muted>What each haul earned.</T>
+        {history.length === 0 ? <Empty title="No hauls yet" sub="Completed hauls show up here." /> : null}
         {history.map((h) => (
           <Pressable key={h.tripID} onPress={() => router.push(`/haul/${h.tripID}`)}>
             <Card style={{ paddingVertical: 12, gap: 4 }}>
