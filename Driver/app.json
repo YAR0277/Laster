@@ -4,7 +4,7 @@
     "slug": "laster-driver",
     "version": "1.0.7",
     "orientation": "portrait",
-    "icon": "../Common/assets/branding/laster-icon-transparent.png",
+    "icon": "../Common/assets/branding/laster-driver-icon-square.png",
     "scheme": "lasterdriver",
     "userInterfaceStyle": "light",
     "ios": {
@@ -20,8 +20,9 @@
         "FOREGROUND_SERVICE_LOCATION"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#263746",
-        "foregroundImage": "../Common/assets/branding/laster-icon-transparent.png"
+        "backgroundColor": "#2E333D",
+        "backgroundImage": "../Common/assets/branding/laster-icon-bg.png",
+        "foregroundImage": "../Common/assets/branding/laster-driver-icon-fg.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -57,10 +58,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "../Common/assets/branding/laster-driver-icon-transparent.png",
-          "imageWidth": 200,
+          "image": "../Common/assets/branding/laster-driver-logo.png",
+          "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#263746",
+          "backgroundColor": "#F7F7F8",
           "dark": {
             "backgroundColor": "#000000"
           }

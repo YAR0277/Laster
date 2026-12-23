@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#474c57"/>
+      <stop offset="1" stop-color="#22262e"/>
+    </linearGradient>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="8" result="b"/>
+      <feFlood flood-color="#000" flood-opacity="0.35"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g filter="url(#lift)">
+    <circle cx="512" cy="490" r="302.0" fill="none" stroke="#f6f2eb" stroke-width="36"/>
+    <path d="M403,300 H461 Q473,300 473,312 V594 H657 Q669,594 669,606 V660 Q669,672 657,672 H403 Q391,672 391,660 V312 Q391,300 403,300 Z" fill="#f6f2eb"/>
+    <rect x="235" y="810" width="555" height="44" rx="22.0" fill="#f6f2eb"/>
+  </g>
+</svg>

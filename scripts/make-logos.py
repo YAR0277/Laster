@@ -1,9 +1,11 @@
-# Draws the Laster and Laster Driver logos as SVG (1024 x 1024) into Common/assets/branding.
-# Render the PNGs the apps use with:
-#   for n in laster-logo laster-driver-logo; do
-#     inkscape Common/assets/branding/$n.svg --export-type=png --export-filename=Common/assets/branding/$n.png -w 1024 -h 1024
-#   done
+# Draws the Laster and Laster Driver logos as SVG (1024 x 1024) into
+# Common/assets/branding and renders each to PNG with Inkscape:
+#   laster[-driver]-logo        rounded tile, for the app header and sign-in
+#   laster[-driver]-icon-square full square, the app icon (the phone rounds it)
+#   laster[-driver]-icon-fg     the mark alone, Android adaptive icon foreground
+#   laster-icon-bg              the charcoal tile alone, adaptive icon background
 # The circle and (Driver) the truck's wheels sit exactly on the line.
+# Run: python3 scripts/make-logos.py
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Common', 'assets', 'branding') + os.sep
 CREAM = '#f6f2eb'
@@ -12,7 +14,13 @@ PALETTE = dict(top='#474c57', bottom='#22262e', mark=CREAM, line=CREAM, truck=CR
 R_OUT, STROKE = 320, 36          # circle outer radius, ring width
 LINE_H = 44
 
-def head():
+# Android adaptive icons show only a centre circle of 66/108 of the image.
+FG_SCALE = 0.66
+
+def head(tile='rounded'):
+    rect = {'rounded': '  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>\n',
+            'square': '  <rect width="1024" height="1024" fill="url(#bg)"/>\n',
+            'none': ''}[tile]
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
@@ -27,8 +35,7 @@ def head():
       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
-'''
+''' + rect
 
 def line(cx, cy, line_x0, line_x1):
     return f'''    <rect x="{line_x0}" y="{cy + R_OUT}" width="{line_x1-line_x0}" height="{LINE_H}" rx="{LINE_H/2}" fill="{PALETTE['line']}"/>
@@ -68,20 +75,29 @@ def truck(cx, ground):
 '''
     return out
 
-import sys
-SUFFIX = ''
-if len(sys.argv) > 1:   # trial: make-logos.py <suffix> key=colour ...
-    SUFFIX = '-' + sys.argv[1]
-    for kv in sys.argv[2:]:
-        k_, v_ = kv.split('=')
-        PALETTE[k_] = v_
+import shutil
+import subprocess
 
 cy = 490
-with open(OUT + f'laster-logo{SUFFIX}.svg', 'w') as f:
-    f.write(head() + '  <g filter="url(#lift)">\n' + mark(512, cy, 0, 0) + line(512, cy, 512 - 277, 512 + 278) + '  </g>\n</svg>\n')
-
 cx = 470
 k = R_OUT / 315
-with open(OUT + f'laster-driver-logo{SUFFIX}.svg', 'w') as f:
-    f.write(head() + '  <g filter="url(#lift)">\n' + mark(cx, cy, 0, 0) + truck(cx, cy + R_OUT)
-            + line(cx, cy, cx - 277, round(cx + (874 - 510) * k + 12)) + '  </g>\n</svg>\n')
+CONTENT = {
+    'laster': mark(512, cy, 0, 0) + line(512, cy, 512 - 277, 512 + 278),
+    'laster-driver': mark(cx, cy, 0, 0) + truck(cx, cy + R_OUT) + line(cx, cy, cx - 277, round(cx + (874 - 510) * k + 12)),
+}
+FILES = {}
+for name, body in CONTENT.items():
+    FILES[f'{name}-logo'] = head('rounded') + f'  <g filter="url(#lift)">\n{body}  </g>\n</svg>\n'
+    FILES[f'{name}-icon-square'] = head('square') + f'  <g filter="url(#lift)">\n{body}  </g>\n</svg>\n'
+    FILES[f'{name}-icon-fg'] = (head('none') + f'  <g transform="translate(512 512) scale({FG_SCALE}) translate(-512 -512)">\n'
+                                + f'  <g filter="url(#lift)">\n{body}  </g>\n  </g>\n</svg>\n')
+FILES['laster-icon-bg'] = head('square') + '</svg>\n'
+
+inkscape = shutil.which('inkscape')
+for name, svg in FILES.items():
+    with open(OUT + name + '.svg', 'w') as f:
+        f.write(svg)
+    if inkscape:
+        subprocess.run([inkscape, OUT + name + '.svg', '--export-type=png', f'--export-filename={OUT}{name}.png',
+                        '-w', '1024', '-h', '1024'], check=True, capture_output=True)
+print('wrote', ', '.join(FILES), '' if inkscape else '(SVG only: install Inkscape for the PNGs)')

@@ -5,7 +5,7 @@
     "owner": "laster-app",
     "version": "1.0.9",
     "orientation": "portrait",
-    "icon": "../Common/assets/branding/laster-icon-transparent.png",
+    "icon": "../Common/assets/branding/laster-icon-square.png",
     "scheme": "laster",
     "userInterfaceStyle": "light",
     "ios": {
@@ -15,8 +15,9 @@
     "android": {
       "package": "com.laster.customer",
       "adaptiveIcon": {
-        "backgroundColor": "#263746",
-        "foregroundImage": "../Common/assets/branding/laster-icon-transparent.png"
+        "backgroundColor": "#2E333D",
+        "backgroundImage": "../Common/assets/branding/laster-icon-bg.png",
+        "foregroundImage": "../Common/assets/branding/laster-icon-fg.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -36,10 +37,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "../Common/assets/branding/laster-icon-transparent.png",
-          "imageWidth": 200,
+          "image": "../Common/assets/branding/laster-logo.png",
+          "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#263746",
+          "backgroundColor": "#F7F7F8",
           "dark": {
             "backgroundColor": "#000000"
           }

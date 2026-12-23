@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#474c57"/>
+      <stop offset="1" stop-color="#22262e"/>
+    </linearGradient>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="8" result="b"/>
+      <feFlood flood-color="#000" flood-opacity="0.35"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g transform="translate(512 512) scale(0.66) translate(-512 -512)">
+  <g filter="url(#lift)">
+    <circle cx="470" cy="490" r="302.0" fill="none" stroke="#f6f2eb" stroke-width="36"/>
+    <path d="M361,300 H419 Q431,300 431,312 V594 H615 Q627,594 627,606 V660 Q627,672 615,672 H361 Q349,672 349,660 V312 Q349,300 361,300 Z" fill="#f6f2eb"/>
+    <path d="M549.2,779.5 L573.4,779.5 A48.8,48.8 0 1 1 670.4,779.5 L755.7,779.5 A48.8,48.8 0 1 1 852.7,779.5 L864.2,779.5 874.3,771.4 874.3,743.0 860.1,733.8 866.2,725.7 866.2,708.4 856.0,698.3 810.3,692.2 758.5,636.3 675.2,636.3 669.1,643.4 669.1,690.1 551.3,690.1 548.2,694.2 Z" fill="#f6f2eb" stroke="url(#bg)" stroke-width="26.4" stroke-linejoin="round" paint-order="stroke"/>
+    <path d="M549.2,779.5 L573.4,779.5 A48.8,48.8 0 1 1 670.4,779.5 L755.7,779.5 A48.8,48.8 0 1 1 852.7,779.5 L864.2,779.5 874.3,771.4 874.3,743.0 860.1,733.8 866.2,725.7 866.2,708.4 856.0,698.3 810.3,692.2 758.5,636.3 675.2,636.3 669.1,643.4 669.1,690.1 551.3,690.1 548.2,694.2 Z" fill="#f6f2eb" stroke="#f6f2eb" stroke-width="14.2" stroke-linejoin="round"/>
+    <path d="M703.7,657.6 740.2,657.6 769.7,698.3 703.7,698.3 Z" fill="url(#bg)" stroke="url(#bg)" stroke-width="8.1" stroke-linejoin="round"/>
+    <rect x="705.7" y="716.5" width="24.4" height="6.1" rx="3.0" fill="url(#bg)"/>
+    <circle cx="621.9" cy="774.4" r="35.6" fill="#f6f2eb" stroke="url(#bg)" stroke-width="12.2" paint-order="stroke"/>
+    <circle cx="621.9" cy="774.4" r="11.2" fill="url(#bg)"/>
+    <circle cx="804.2" cy="774.4" r="35.6" fill="#f6f2eb" stroke="url(#bg)" stroke-width="12.2" paint-order="stroke"/>
+    <circle cx="804.2" cy="774.4" r="11.2" fill="url(#bg)"/>
+    <rect x="193" y="810" width="659" height="44" rx="22.0" fill="#f6f2eb"/>
+  </g>
+  </g>
+</svg>
