@@ -83,6 +83,11 @@ TaskManager.defineTask(
           new Date(location.timestamp).toISOString()
         );
 
+        // Count it as saved now: Android can deliver the next batch before
+        // this save finishes, and that batch must not save again.
+        const previous = lastSaved;
+        lastSaved = { latitude: location.latitude, longitude: location.longitude, at: Date.now() };
+
         const update = (async () => {
           const { error: updateError } = await supabase
             .from('driver_locations')
@@ -100,7 +105,6 @@ TaskManager.defineTask(
           if (updateError) {
             throw new Error(updateError.message);
           }
-          lastSaved = { latitude: location.latitude, longitude: location.longitude, at: Date.now() };
 
           appLog.log(
             'Background driver location successfully saved:',
@@ -114,6 +118,7 @@ TaskManager.defineTask(
         try {
           await update;
         } catch (error) {
+          lastSaved = previous; // not saved: the next position tries again
           const updateError =
             error instanceof Error
               ? error
