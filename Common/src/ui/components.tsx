@@ -564,9 +564,9 @@ export function PhotoList({ photos, onChange, label, max = 5, height = 180 }: {
         </ScrollView>
       ) : null}
       <Row style={{ flexWrap: 'wrap' }}>
-        <Button small kind="secondary" title={photos.length ? 'Retake photo' : 'Take photo'} onPress={() => shoot(photos.length ? shown : 0)} />
+        <Button small kind="secondary" title={photos.length ? 'Retake' : 'Take photo'} onPress={() => shoot(photos.length ? shown : 0)} />
         {photos.length > 0 && photos.length < max ? (
-          <Button small kind="secondary" title="Add another photo" onPress={() => shoot(photos.length)} />
+          <Button small kind="secondary" title="Add" onPress={() => shoot(photos.length)} />
         ) : null}
         {photos.length > 1 ? <Button small kind="ghost" title="Remove" onPress={remove} /> : null}
       </Row>
