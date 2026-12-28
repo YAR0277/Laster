@@ -74,6 +74,9 @@ async function createManualCapturePaymentIntent(input: {
   return data;
 }
 
+/** Photos of the items besides the first one. */
+const MAX_EXTRA_PHOTOS = 4;
+
 export const handle = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed.' }, 405);
@@ -111,9 +114,21 @@ export const handle = async (req: Request): Promise<Response> => {
 
     const body = await req.json();
     const {
-      from, to, cargo, cargoPhoto, firstName, phone,
+      from, to, cargo, cargoPhoto, extraCargoPhotos, firstName, phone,
       fromLatitude, fromLongitude, toLatitude, toLongitude,
     } = body ?? {};
+
+    // Further item photos (older app versions send none): photos this
+    // project stores, at most MAX_EXTRA_PHOTOS.
+    const photoPrefix = `${supabaseUrl}/storage/v1/object/public/cargo-photos/`;
+    const extraPhotos = extraCargoPhotos ?? [];
+    if (
+      !Array.isArray(extraPhotos) ||
+      extraPhotos.length > MAX_EXTRA_PHOTOS ||
+      extraPhotos.some((u) => typeof u !== 'string' || !u.startsWith(photoPrefix))
+    ) {
+      return jsonResponse({ error: `Up to ${MAX_EXTRA_PHOTOS + 1} photos of your items can be added.` }, 400);
+    }
 
     if (
       typeof from !== 'string' || !from.trim() ||
@@ -223,6 +238,7 @@ export const handle = async (req: Request): Promise<Response> => {
         trip_to_lon: toLongitude,
         cargo: cargo.trim(),
         cargo_photo: typeof cargoPhoto === 'string' ? cargoPhoto : '',
+        extra_cargo_photos: extraPhotos,
         phone: phone.trim(),
         payment: customer.payment || 'Saved card',
         distance: miles,

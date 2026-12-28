@@ -474,6 +474,110 @@ export function PhotoBox({ photo, existing, onPick, label, allowLibrary = true, 
   );
 }
 
+/**
+ * Photos of several items: a large view of the chosen photo, a row of
+ * thumbnails to choose from, and buttons to retake it, add another or
+ * remove it.
+ */
+export function PhotoList({ photos, onChange, label, max = 5, height = 180 }: {
+  photos: PickedPhoto[];
+  onChange: (photos: PickedPhoto[]) => void;
+  label: string;
+  max?: number;
+  height?: number;
+}) {
+  const [err, setErr] = useState<string | null>(null);
+  const [selected, setSelected] = useState(0);
+  const base = `${usePathname()}#${label}`;
+  const current = React.useRef(photos);
+  current.current = photos;
+
+  // `slot` is the photo to replace, or photos.length to add one.
+  const put = (slot: number, p: PickedPhoto) => {
+    const list = current.current;
+    if (slot < list.length) onChange(list.map((x, i) => (i === slot ? p : x)));
+    else {
+      onChange([...list, p].slice(0, max));
+      slot = Math.min(list.length, max - 1);
+    }
+    setSelected(slot);
+  };
+
+  // A photo lost when Android closed the app while the camera was open.
+  useEffect(() => {
+    const check = () => {
+      if (recovered?.key.startsWith(`${base}#`)) {
+        const slot = Number(recovered.key.slice(base.length + 1));
+        put(Number.isFinite(slot) ? slot : current.current.length, recovered.photo);
+        recovered = null;
+      }
+    };
+    check();
+    recoveryListeners.add(check);
+    return () => {
+      recoveryListeners.delete(check);
+    };
+  }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shoot = async (slot: number) => {
+    setErr(null);
+    try {
+      const p = await takePhoto('camera', `${base}#${slot}`);
+      if (p) put(slot, p);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not take the photo.');
+    }
+  };
+  const remove = () => {
+    onChange(photos.filter((_, i) => i !== shown));
+    setSelected(Math.max(0, shown - 1));
+  };
+
+  const shown = Math.min(selected, Math.max(0, photos.length - 1));
+  const fill = { width: '100%', height: '100%', borderRadius: radius.md } as const;
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable onPress={() => shoot(photos.length ? shown : 0)} style={[s.photoBox, { height }]}>
+        {photos.length ? (
+          <Image source={{ uri: photos[shown].uri }} style={fill} />
+        ) : (
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <Text style={{ fontSize: 28 }}>📷</Text>
+            <T bold>{label}</T>
+            <T small muted>Tap to open the camera</T>
+          </View>
+        )}
+      </Pressable>
+      {photos.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {photos.map((p, i) => (
+            <Pressable
+              key={p.uri}
+              onPress={() => setSelected(i)}
+              accessibilityRole="button"
+              accessibilityLabel={`Photo ${i + 1} of ${photos.length}`}
+              style={{ borderRadius: 10, borderWidth: 2, borderColor: i === shown ? colors.brand : 'transparent' }}
+            >
+              <Image source={{ uri: p.uri }} style={{ width: 60, height: 60, borderRadius: 8 }} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Button small kind="secondary" title={photos.length ? 'Retake photo' : 'Take photo'} onPress={() => shoot(photos.length ? shown : 0)} />
+        {photos.length > 0 && photos.length < max ? (
+          <Button small kind="secondary" title="Add another photo" onPress={() => shoot(photos.length)} />
+        ) : null}
+        {photos.length > 1 ? <Button small kind="ghost" title="Remove" onPress={remove} /> : null}
+      </Row>
+      <T small muted>
+        {photos.length >= max ? `That’s the most: ${max} photos.` : `Several items? Add a photo of each, up to ${max}.`}
+      </T>
+      {err ? <T small style={{ color: colors.danger }}>{err}</T> : null}
+    </View>
+  );
+}
+
 // ---------- Hooks ----------
 /** Runs `fn` whenever the app returns to the foreground (live updates can be missed while the phone is locked). */
 export function useOnForeground(fn: () => unknown) {

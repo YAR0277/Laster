@@ -18,6 +18,7 @@ export function mapTripRow(row: TripRow): Trip {
     toLongitude: row.trip_to_lon,    
     cargo: row.cargo,
     cargoPhoto: row.cargo_photo,
+    extraCargoPhotos: row.extra_cargo_photos ?? [],
     loadedPhoto: row.loaded_photo ?? '',
     deliveredPhoto: row.delivered_photo ?? '',
     phone: row.phone,

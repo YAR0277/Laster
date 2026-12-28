@@ -125,7 +125,7 @@ export const handle = async (req: Request): Promise<Response> => {
     // 2. Photos of the customer's items on their hauls.
     const { data: trips, error: tripsError } = await admin
       .from('trips')
-      .select('cargo_photo, loaded_photo, delivered_photo')
+      .select('cargo_photo, extra_cargo_photos, loaded_photo, delivered_photo')
       .eq('customer_id', user.id);
     if (tripsError) {
       return json({ error: `The customer's hauls could not be read: ${tripsError.message}` }, 500);
@@ -134,7 +134,7 @@ export const handle = async (req: Request): Promise<Response> => {
       await removeFiles(
         admin,
         (trips ?? []).flatMap((t) =>
-          [t.cargo_photo, t.loaded_photo, t.delivered_photo].map((url) => storageFile(url, supabaseUrl)),
+          [t.cargo_photo, ...(t.extra_cargo_photos ?? []), t.loaded_photo, t.delivered_photo].map((url) => storageFile(url, supabaseUrl)),
         ),
       );
     } catch (e) {

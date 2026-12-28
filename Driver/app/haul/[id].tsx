@@ -1,7 +1,7 @@
 // The driver's haul: navigate to pickup, report arrival, photograph the item
 // loaded (required before drop-off), navigate to drop-off, report arrival,
 // photograph the item delivered. The customer completes the haul.
-import { calculateHaversineMiles, getAppMessage, MESSAGE_CODES } from '@laster/common';
+import { calculateHaversineMiles, cargoPhotos, getAppMessage, MESSAGE_CODES } from '@laster/common';
 import {
   T,
   Badge,
@@ -20,7 +20,7 @@ import {
   Loading,
   money,
   Notice,
-  RemoteImage,
+  ItemPhotos,
   Row,
   Screen,
   statusColors,
@@ -214,8 +214,8 @@ export default function DriverHaulScreen() {
 
       {status === 'ArrivedAtPickup' ? (
         <Card>
-          <H2>Load the item</H2>
-          <T muted>Take a photo of the item loaded in your truck. It protects you and the customer if anything is damaged.</T>
+          <H2>Load the items</H2>
+          <T muted>Take a photo of the items loaded in your truck. It protects you and the customer if anything is damaged.</T>
           <PhotoBox
             label="Loaded photo"
             photo={photos.loaded}
@@ -250,7 +250,7 @@ export default function DriverHaulScreen() {
       {status === 'ArrivedAtDestination' || status === 'Completed' ? (
         <Card>
           <H2>Delivered photo</H2>
-          <T muted>Take a photo of the item where you left it.</T>
+          <T muted>Take a photo of the items where you left them.</T>
           <PhotoBox
             label="Delivered photo"
             photo={photos.delivered}
@@ -278,11 +278,11 @@ export default function DriverHaulScreen() {
       {status === 'Completed' ? <Notice kind="success" text={`Haul completed. ${money(haul.payout)} is on its way to your Earnings.`} /> : null}
 
       <Card>
-        <H2>The item</H2>
+        <H2>The items</H2>
         <Row gap={12} style={{ alignItems: 'flex-start' }}>
-          <RemoteImage uri={haul.cargoPhoto} style={{ width: 92, height: 92, borderRadius: 12 }} />
+          <ItemPhotos urls={cargoPhotos(haul)} size={92} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T bold>{haul.cargo || 'Item'}</T>
+            <T bold>{haul.cargo || 'Items'}</T>
             {haul.distance != null ? <T small muted>{haul.distance.toFixed(1)} mi haul</T> : null}
             {haul.code ? <T small muted>#{haul.code}</T> : null}
           </View>

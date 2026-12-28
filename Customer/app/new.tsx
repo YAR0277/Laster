@@ -10,7 +10,7 @@ import {
   Field,
   formatAddress,
   H2,
-  PhotoBox,
+  PhotoList,
   type PickedPhoto,
   money,
   Notice,
@@ -56,7 +56,7 @@ export default function RequestHaul() {
   const { customer } = useCustomer();
   const { refreshTrips } = useTrip();
 
-  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [what, setWhat] = useState('');
   const [here, setHere] = useState<Coordinates | null>(null);
   const [pickup, setPickup] = useState<Place | null>(null);
@@ -131,8 +131,8 @@ export default function RequestHaul() {
   }, [pickup, dropoff]);
 
   const missing = [
-    !photo && 'a photo',
-    what.trim().length < 2 && 'what it is',
+    !photos.length && 'a photo',
+    what.trim().length < 2 && 'what needs moving',
     !pickup && 'the pickup address',
     !dropoff && 'the drop-off address',
   ].filter(Boolean) as string[];
@@ -158,21 +158,26 @@ export default function RequestHaul() {
         pickupFromGps.current = { at: Date.now() };
       }
 
-      setStep('Uploading photo…');
-      const bytes = await new File(photo!.uri).arrayBuffer();
-      const fileName = `${uuidv4()}.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from('cargo-photos')
-        .upload(fileName, bytes, { contentType: 'image/jpeg', upsert: false });
-      if (uploadError) throw new Error(`The photo could not be uploaded: ${uploadError.message}`);
-      const photoUrl = supabase.storage.from('cargo-photos').getPublicUrl(fileName).data.publicUrl;
+      setStep(photos.length > 1 ? 'Uploading photos…' : 'Uploading photo…');
+      const photoUrls = await Promise.all(
+        photos.map(async (p) => {
+          const bytes = await new File(p.uri).arrayBuffer();
+          const fileName = `${uuidv4()}.jpg`;
+          const { error: uploadError } = await supabase.storage
+            .from('cargo-photos')
+            .upload(fileName, bytes, { contentType: 'image/jpeg', upsert: false });
+          if (uploadError) throw new Error(`A photo could not be uploaded: ${uploadError.message}`);
+          return supabase.storage.from('cargo-photos').getPublicUrl(fileName).data.publicUrl;
+        }),
+      );
 
       setStep('Requesting your haul…');
       const result = await callApi<{ trip: { trip_id: string } }>('request_haul', {
         from: pickup!.address,
         to: dropoff!.address,
         cargo: what.trim(),
-        cargoPhoto: photoUrl,
+        cargoPhoto: photoUrls[0],
+        extraCargoPhotos: photoUrls.slice(1),
         firstName: customer.firstName,
         phone: customer.phone,
         payment: customer.payment,
@@ -196,8 +201,8 @@ export default function RequestHaul() {
     <Screen edges={[]}>
       <Card>
         <H2>1. What</H2>
-        <PhotoBox label="Photo of the item" photo={photo} onPick={setPhoto} allowLibrary={false} />
-        <Field label="What is it?" value={what} onChangeText={setWhat} placeholder="e.g. Grey 3-seat sofa" maxLength={200} />
+        <PhotoList label="Photo of your items" photos={photos} onChange={setPhotos} />
+        <Field label="What needs moving?" value={what} onChangeText={setWhat} placeholder="e.g. Grey 3-seat sofa and 2 armchairs" maxLength={200} />
       </Card>
 
       <Card>

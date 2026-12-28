@@ -1,7 +1,7 @@
 // Your haul: live status, map, miles to pickup, driver, photos, and the
 // customer's actions (cancel before a driver accepts, complete at drop-off,
 // rate the driver).
-import { calculateHaversineMiles } from '@laster/common';
+import { calculateHaversineMiles, cargoPhotos } from '@laster/common';
 import {
   T,
   Badge,
@@ -17,6 +17,7 @@ import {
   Loading,
   money,
   Notice,
+  ItemPhotos,
   RemoteImage,
   Row,
   Screen,
@@ -156,9 +157,9 @@ export default function HaulScreen() {
           {status === 'Requested' ? (
             <T muted>We’re showing your haul to drivers nearby. You’ll see your driver here as soon as one accepts.</T>
           ) : null}
-          {status === 'ArrivedAtPickup' ? <T muted>{driverName} is here. Help them find and load the item.</T> : null}
+          {status === 'ArrivedAtPickup' ? <T muted>{driverName} is here. Help them find and load your items.</T> : null}
           {status === 'ArrivedAtDestination' ? (
-            <T muted>{driverName} has arrived at drop-off. Once your item is unloaded, complete the haul.</T>
+            <T muted>{driverName} has arrived at drop-off. Once your items are unloaded, complete the haul.</T>
           ) : null}
           {status === 'Aborted' ? <T muted>This haul was cancelled. The hold on your card was released.</T> : null}
           {status !== 'Aborted' && status !== 'Not submitted' ? (
@@ -183,7 +184,7 @@ export default function HaulScreen() {
         <Card>
           <H2>Details</H2>
           <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <RemoteImage uri={haul.cargoPhoto} style={{ width: 84, height: 84, borderRadius: 12 }} />
+            <ItemPhotos urls={cargoPhotos(haul)} size={84} />
             <View style={{ flex: 1, gap: 2 }}>
               <T bold>{haul.cargo}</T>
               {haul.distance != null ? <T small muted>{Number(haul.distance).toFixed(1)} mi</T> : null}

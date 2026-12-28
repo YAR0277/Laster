@@ -1,6 +1,6 @@
 // Offers: hauls requested near the driver (with the customer's item photo),
 // the driver's active haul, and accepting a haul.
-import { calculateHaversineMiles, getAppMessage, getMessageCode, MESSAGE_CODES } from '@laster/common';
+import { calculateHaversineMiles, cargoPhotos, getAppMessage, getMessageCode, MESSAGE_CODES } from '@laster/common';
 import type { Trip } from '@laster/common';
 import {
   Badge,
@@ -12,7 +12,7 @@ import {
   H2,
   money,
   Notice,
-  RemoteImage,
+  ItemPhotos,
   Row,
   routeLabel,
   Screen,
@@ -262,10 +262,10 @@ function OfferCard({ haul: o, miles, busy, disabled, onAccept }: {
   return (
     <Card>
       <Row gap={12} style={{ alignItems: 'flex-start' }}>
-        <RemoteImage uri={o.cargoPhoto} style={{ width: 92, height: 92, borderRadius: 12 }} />
+        <ItemPhotos urls={cargoPhotos(o)} size={92} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ fontSize: 24, fontWeight: '900', color: colors.ink }}>{money(o.payout)}</Text>
-          <T bold numberOfLines={2}>{o.cargo || 'Item'}</T>
+          <T bold numberOfLines={2}>{o.cargo || 'Items'}</T>
           {o.code ? <T small muted>#{o.code}</T> : null}
         </View>
       </Row>

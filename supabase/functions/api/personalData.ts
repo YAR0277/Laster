@@ -50,6 +50,7 @@ export const BLANK_CUSTOMER_ON_TRIP = {
   trip_to_lat: null,
   trip_to_lon: null,
   cargo_photo: '',
+  extra_cargo_photos: [],
   loaded_photo: '',
   delivered_photo: '',
 };

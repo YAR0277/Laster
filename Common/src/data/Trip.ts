@@ -29,10 +29,13 @@ export type Trip = {
   toLatitude: number | null;
   toLongitude: number | null;
   cargo: string;
+  /** The customer's first photo of the items (public URL, '' if none). */
   cargoPhoto: string;
-  /** Driver's photo of the item loaded at pickup (public URL, '' if none). */
+  /** The customer's further photos, when there is more than one item. */
+  extraCargoPhotos: string[];
+  /** Driver's photo of the items loaded at pickup (public URL, '' if none). */
   loadedPhoto: string;
-  /** Driver's photo of the item delivered at drop-off (public URL, '' if none). */
+  /** Driver's photo of the items delivered at drop-off (public URL, '' if none). */
   deliveredPhoto: string;
   phone: string;
   payment: string;
@@ -64,6 +67,7 @@ export type TripRow = {
   trip_to_lon: number | null;  
   cargo: string;
   cargo_photo: string;
+  extra_cargo_photos?: string[] | null;
   loaded_photo?: string | null;
   delivered_photo?: string | null;
   phone: string;
@@ -80,3 +84,8 @@ export type TripRow = {
   driver_location_at_acceptance_lon: number | null;
 };
 
+
+/** All of the customer's item photos, first one first. */
+export function cargoPhotos(trip: Pick<Trip, 'cargoPhoto' | 'extraCargoPhotos'>): string[] {
+  return [trip.cargoPhoto, ...(trip.extraCargoPhotos ?? [])].filter(Boolean);
+}

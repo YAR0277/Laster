@@ -48,8 +48,17 @@ export default function HaulDetail() {
 
       <div className="grid g3">
         <div className="card stack">
-          <h2>Item</h2>
-          <Photo url={trip.cargo_photo} alt="Item (customer)" />
+          <h2>Items</h2>
+          <Photo url={trip.cargo_photo} alt="Items (customer)" />
+          {trip.extra_cargo_photos?.length ? (
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              {trip.extra_cargo_photos.map((url, i) => (
+                <div key={url} style={{ flex: '1 1 30%', minWidth: 0 }}>
+                  <Photo url={url} alt={`Item photo ${i + 2}`} />
+                </div>
+              ))}
+            </div>
+          ) : null}
           <b>{trip.cargo || '—'}</b>
           <div className="row" style={{ gap: 8 }}>
             <div className="stack" style={{ flex: 1, gap: 4 }}>

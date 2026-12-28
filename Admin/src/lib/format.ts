@@ -28,6 +28,7 @@ export type Trip = {
   trip_to_lon?: number | null
   cargo?: string | null
   cargo_photo?: string | null
+  extra_cargo_photos?: string[] | null
   loaded_photo?: string | null
   delivered_photo?: string | null
   phone?: string | null

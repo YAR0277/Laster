@@ -1,5 +1,5 @@
-import type { Trip } from '@laster/common';
-import { Badge, colors, customerStatusLabel, money, RemoteImage, routeLabel, Row, statusColors, T } from '@laster/common/ui';
+import { cargoPhotos, type Trip } from '@laster/common';
+import { Badge, colors, customerStatusLabel, ItemPhotos, money, routeLabel, Row, statusColors, T } from '@laster/common/ui';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -17,7 +17,7 @@ export function HaulRow({ haul }: { haul: Trip }) {
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <RemoteImage uri={haul.cargoPhoto} style={{ width: 64, height: 64, borderRadius: 12 }} />
+      <ItemPhotos urls={cargoPhotos(haul)} size={64} tappable={false} />
       <View style={{ flex: 1, gap: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T bold numberOfLines={1} style={{ flex: 1 }}>{haul.cargo}</T>

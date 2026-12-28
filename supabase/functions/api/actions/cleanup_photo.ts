@@ -36,7 +36,7 @@ export const handle = async (req: Request): Promise<Response> => {
 
     const { data: trip, error: tripError } = await supabase
       .from('trips')
-      .select('trip_id, status, cargo_photo')
+      .select('trip_id, status, cargo_photo, extra_cargo_photos')
       .eq('trip_id', trip_id)
       .single();
 
@@ -59,23 +59,23 @@ export const handle = async (req: Request): Promise<Response> => {
       );
     }
 
-    if (trip.cargo_photo) {
-      const fileName = trip.cargo_photo.split('/').pop();
+    const fileNames = [trip.cargo_photo, ...(trip.extra_cargo_photos ?? [])]
+      .map((url: string) => url?.split('/').pop())
+      .filter((name): name is string => Boolean(name));
 
-      if (fileName) {
-        const { error: deleteError } = await supabase.storage
-          .from('cargo-photos')
-          .remove([fileName]);
+    if (fileNames.length) {
+      const { error: deleteError } = await supabase.storage
+        .from('cargo-photos')
+        .remove(fileNames);
 
-        if (deleteError) {
-          throw deleteError;
-        }
+      if (deleteError) {
+        throw deleteError;
       }
     }
 
     const { error: updateError } = await supabase
       .from('trips')
-      .update({ cargo_photo: '' })
+      .update({ cargo_photo: '', extra_cargo_photos: [] })
       .eq('trip_id', trip_id);
 
     if (updateError) {

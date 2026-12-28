@@ -5,3 +5,4 @@ export * from './haul';
 export * from './account';
 export * from './brand';
 export * from './whatFits';
+export * from './photos';
