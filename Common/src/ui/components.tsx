@@ -2,6 +2,7 @@
 // Photos here are public URLs (Laster stores trips.cargo_photo and similar
 // as public storage URLs), so images take a `uri` instead of a bucket path.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, usePathname } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -319,13 +320,54 @@ export function Stars({ value, onChange, size = 30 }: { value: number; onChange?
 }
 
 // ---------- Photos ----------
-export type PickedPhoto = { uri: string; base64: string };
+export type PickedPhoto = { uri: string };
 
-// Android can close the app while the camera is open. The app then restarts
-// on the home screen and the photo is lost. We remember which screen and photo
-// box opened the camera, and on restart recover the photo
-// (ImagePicker.getPendingResultAsync), reopen that screen and hand it back.
+// Android can close the app while the camera is open (phones short of memory
+// do this often). The app then restarts on the home screen and the photo is
+// lost. We remember which screen and photo box opened the camera, and when,
+// and on restart recover the photo, reopen that screen and hand it back.
+//
+// The image picker keeps the photo for getPendingResultAsync only when the
+// screen alone was recreated: when Android ends the whole app it forgets the
+// photo. But the camera has already written it into the picker's folder in
+// the app's cache, so we take the newest photo written there since the camera
+// opened.
 const PENDING_KEY = 'laster.pendingPhoto';
+type PendingPhoto = { key: string; at: number };
+
+async function readPendingPhoto(): Promise<PendingPhoto | null> {
+  const raw = await AsyncStorage.getItem(PENDING_KEY);
+  if (!raw) return null;
+  try {
+    const p = JSON.parse(raw);
+    if (p && typeof p.key === 'string') return { key: p.key, at: Number(p.at) || 0 };
+  } catch {
+    // An older app version stored the key alone.
+  }
+  return { key: raw, at: 0 };
+}
+
+/** The newest photo the camera wrote into the image picker's cache folder since `since` (ms), if any. */
+function cameraFileSince(since: number): string | null {
+  try {
+    const dir = new Directory(Paths.cache, 'ImagePicker');
+    if (!dir.exists) return null;
+    let best: File | null = null;
+    let bestTime = 0;
+    for (const f of dir.list()) {
+      if (!(f instanceof File) || !/\.jpe?g$/i.test(f.name)) continue;
+      const t = f.lastModified ?? 0;
+      // A little slack for clocks; an empty file means the camera never wrote it.
+      if (t >= since - 2000 && (f.size ?? 0) > 0 && t > bestTime) {
+        best = f;
+        bestTime = t;
+      }
+    }
+    return best?.uri ?? null;
+  } catch {
+    return null;
+  }
+}
 let recovered: { key: string; photo: PickedPhoto } | null = null;
 const recoveryListeners = new Set<() => void>();
 
@@ -369,17 +411,19 @@ function pickerResult(launch: Promise<ImagePicker.ImagePickerResult>): Promise<I
 
 /** Opens the camera (or the library) and returns a compressed JPEG. */
 export async function takePhoto(source: 'camera' | 'library' = 'camera', recoveryKey?: string): Promise<PickedPhoto | null> {
-  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true, allowsEditing: false };
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, allowsEditing: false };
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) throw new Error('Camera permission is needed to take a photo.');
   }
-  if (recoveryKey && Platform.OS === 'android') await AsyncStorage.setItem(PENDING_KEY, recoveryKey);
+  if (recoveryKey && Platform.OS === 'android') {
+    await AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ key: recoveryKey, at: Date.now() } satisfies PendingPhoto));
+  }
   try {
     const r = await pickerResult(source === 'camera' ? ImagePicker.launchCameraAsync(opts) : ImagePicker.launchImageLibraryAsync(opts));
     if (r.canceled) return null;
-    if (!r.assets?.[0]?.base64) throw new Error('The photo did not come back from the camera. Please take it again.');
-    return { uri: r.assets[0].uri, base64: r.assets[0].base64 };
+    if (!r.assets?.[0]?.uri) throw new Error('The photo did not come back from the camera. Please take it again.');
+    return { uri: r.assets[0].uri };
   } finally {
     if (recoveryKey && Platform.OS === 'android') await AsyncStorage.removeItem(PENDING_KEY);
   }
@@ -391,23 +435,28 @@ export function PhotoRecovery() {
     if (Platform.OS !== 'android') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
-      const key = await AsyncStorage.getItem(PENDING_KEY);
-      if (!key) return;
+      const pending = await readPendingPhoto();
+      if (!pending) return;
       await AsyncStorage.removeItem(PENDING_KEY);
-      const r = await ImagePicker.getPendingResultAsync();
+      const r = await ImagePicker.getPendingResultAsync().catch(() => null);
       const asset = r && 'canceled' in r && !r.canceled ? r.assets?.[0] : null;
-      if (!asset?.base64) return;
-      recovered = { key, photo: { uri: asset.uri, base64: asset.base64 } };
+      const uri = asset?.uri || (pending.at ? cameraFileSince(pending.at) : null);
+      if (!uri) return;
+      recovered = { key: pending.key, photo: { uri } };
       recoveryListeners.forEach((fn) => fn());
-      const path = key.split('#')[0];
-      // Give the navigator a moment to mount before reopening the screen.
-      timer = setTimeout(() => {
+      const path = pending.key.split('#')[0];
+      if (!path || path === '/') return;
+      // Give the navigator a moment to mount before reopening the screen, and
+      // try again if it is not ready yet.
+      let tries = 0;
+      const open = () => {
         try {
-          if (path && path !== '/') router.push(path as never);
+          router.push(path as never);
         } catch {
-          // Stay on the home screen.
+          if (++tries < 5) timer = setTimeout(open, 500);
         }
-      }, 400);
+      };
+      timer = setTimeout(open, 400);
     })().catch(() => undefined);
     return () => {
       if (timer) clearTimeout(timer);
