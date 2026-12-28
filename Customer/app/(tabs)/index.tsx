@@ -45,7 +45,7 @@ export default function Home() {
       <Card style={{ backgroundColor: colors.charcoal, gap: 14 }}>
         <H2 style={{ color: '#fff' }}>Get a truck, fast</H2>
         <T style={{ color: '#D1D5DB' }}>
-          Snap a photo of your item, tell us where it’s going, and a local driver with a pickup truck hauls it.
+          Snap photos of your items, tell us where they’re going, and a local driver with a pickup truck or van hauls them.
         </T>
         <Button title="Request a haul" onPress={() => router.push('/new')} />
       </Card>
@@ -73,7 +73,7 @@ export default function Home() {
           </View>
         ))}
         <T small muted>
-          Laster drivers load and haul solo. For items over ~150 lb, plan to help load or have a friend on hand.
+          Laster connects you with independent local drivers. Before the haul, photograph each item, so there’s a clear record of its condition if anything is damaged on the way.
         </T>
       </View>
     </Screen>
