@@ -8,7 +8,14 @@
 #   NO_BUMP=1 npm run apk:driver              (build again without a new version)
 #
 # The APK lands in ~/eas-builds/Laster-Customer.apk or Laster-Driver.apk, the
-# names the website's Download page links to on GitHub Releases.
+# names the website's Download page links to on GitHub Releases. The build
+# works in ~/eas-builds/customer or driver, with temporary files in
+# ~/eas-builds/tmp rather than /tmp.
+#
+# Gradle leaves background processes holding several GB of memory after a
+# build; a second build straight after then failed while packaging the APK.
+# So Gradle runs without its daemon, and any Gradle or Kotlin process this
+# build started is stopped when it ends.
 set -euo pipefail
 
 case "${1:-}" in
@@ -19,16 +26,34 @@ esac
 profile="${PROFILE:-preview}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$HOME/eas-builds"
-mkdir -p "$out"
+mkdir -p "$out/tmp"
 cd "$root/$dir"
+
+export TMPDIR="$out/tmp"
+export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$out/tmp"
+export GRADLE_OPTS="-Dorg.gradle.daemon=false"
+gradle_before=$(pgrep -f 'java.*(gradle|kotlin)' || true)
 
 old=$(node -p 'require("./app.json").expo.version')
 new="$old"
+
+finish() {
+  status=$?
+  # Stop Gradle and Kotlin processes started during this build (not older ones).
+  for pid in $(pgrep -f 'java.*(gradle|kotlin)' || true); do
+    grep -qx "$pid" <<<"$gradle_before" || kill "$pid" 2>/dev/null || true
+  done
+  if [ $status -ne 0 ] && [ "$new" != "$old" ]; then
+    sed -i "0,/\"version\": \"$new\"/s//\"version\": \"$old\"/" app.json
+    echo "Build failed: version put back to $old." >&2
+  fi
+}
+trap finish EXIT
+
 if [ -z "${NO_BUMP:-}" ]; then
   new=$(node -p '(v=>{const p=v.split(".").map(Number); p[2]+=1; return p.join(".")})(require("./app.json").expo.version)')
   # Change only the version line, so the rest of app.json keeps its layout.
   sed -i "0,/\"version\": \"$old\"/s//\"version\": \"$new\"/" app.json
-  trap 'if [ $? -ne 0 ]; then sed -i "0,/\"version\": \"$new\"/s//\"version\": \"$old\"/" app.json; echo "Build failed: version put back to $old." >&2; fi' EXIT
 fi
 
 echo "Building $name $new ($profile)..."
