@@ -1,7 +1,8 @@
 // The Laster logos and the header every page shares.
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import type React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from './theme';
@@ -13,15 +14,22 @@ const LOGOS = {
 
 export type LogoApp = keyof typeof LOGOS;
 
-/** The app's logo (drawn by scripts/make-logos.py). */
+/** The version in app.json when the app was built, e.g. 1.0.11. */
+export const APP_VERSION = Constants.expoConfig?.version ?? '';
+
+/** The app's logo (drawn by scripts/make-logos.py). Tapping it shows the app's version. */
 export function Logo({ app, size = 36 }: { app: LogoApp; size?: number }) {
+  const name = app === 'driver' ? 'Laster Driver' : 'Laster';
   return (
-    <Image
-      source={LOGOS[app]}
-      style={{ width: size, height: size }}
-      accessible
-      accessibilityLabel={app === 'driver' ? 'Laster Driver' : 'Laster'}
-    />
+    <Pressable
+      onPress={() => Alert.alert(name, APP_VERSION ? `Version ${APP_VERSION}` : 'Version unknown')}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, show the app version`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+    >
+      <Image source={LOGOS[app]} style={{ width: size, height: size }} />
+    </Pressable>
   );
 }
 
