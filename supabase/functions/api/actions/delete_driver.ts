@@ -156,6 +156,12 @@ export const handle = async (req: Request): Promise<Response> => {
       return json({ error: `The driver's hauls could not be updated: ${blankError.message}` }, 500);
     }
 
+    // 2b. The driver's chat messages on their hauls.
+    const { error: messagesError } = await admin.from('messages').delete().eq('sender_id', user.id);
+    if (messagesError) {
+      return json({ error: `The driver's messages could not be deleted: ${messagesError.message}` }, 500);
+    }
+
     // 3. The account itself (its hauls keep a NULL driver_id).
     const { error: driverError } = await admin
       .from('drivers')

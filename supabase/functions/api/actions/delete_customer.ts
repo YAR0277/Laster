@@ -150,6 +150,12 @@ export const handle = async (req: Request): Promise<Response> => {
       return json({ error: `The customer's hauls could not be updated: ${blankError.message}` }, 500);
     }
 
+    // 3b. The customer's chat messages on their hauls.
+    const { error: messagesError } = await admin.from('messages').delete().eq('sender_id', user.id);
+    if (messagesError) {
+      return json({ error: `The customer's messages could not be deleted: ${messagesError.message}` }, 500);
+    }
+
     // 4. The account itself (its hauls keep a NULL customer_id).
     const { error: customerError } = await admin
       .from('customers')

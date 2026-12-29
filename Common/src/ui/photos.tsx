@@ -2,7 +2,7 @@
 // are more, and a full-screen viewer to swipe through them all.
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { FlatList, Image, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RemoteImage } from './components';
@@ -51,13 +51,58 @@ export function ItemPhotos({ urls, size, tappable = true }: { urls: string[]; si
   );
 }
 
+/**
+ * One photo of the viewer. Phone photos can be several MB, so on a phone
+ * connection the next one may take a while: show a spinner until it is in,
+ * and a way to try again if it fails.
+ */
+function ViewerPage({ uri, width, height }: { uri: string; width: number; height: number }) {
+  const [state, setState] = useState<'loading' | 'shown' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
+      <Image
+        key={attempt}
+        source={{ uri }}
+        style={{ width, height }}
+        resizeMode="contain"
+        onLoad={() => setState('shown')}
+        onError={() => setState('failed')}
+      />
+      {state === 'loading' ? <ActivityIndicator size="large" color="#fff" style={{ position: 'absolute' }} /> : null}
+      {state === 'failed' ? (
+        <Pressable
+          onPress={() => {
+            setState('loading');
+            setAttempt((n) => n + 1);
+          }}
+          accessibilityRole="button"
+          style={{ position: 'absolute', alignItems: 'center', gap: 8, padding: 24 }}
+        >
+          <Ionicons name="cloud-offline-outline" size={36} color="#fff" />
+          <Text style={{ color: '#fff', textAlign: 'center' }}>This photo did not load. Tap to try again.</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /** Full-screen photos to swipe through, with "2 of 3" and a close button. */
 export function PhotoViewer({ urls, visible, onClose }: { urls: string[]; visible: boolean; onClose: () => void }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} onShow={() => setIndex(0)}>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={() => {
+        setIndex(0);
+        // Start loading the others while the first one is looked at.
+        urls.slice(1).forEach((u) => void Image.prefetch(u).catch(() => undefined));
+      }}
+    >
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         <FlatList
           data={urls}
@@ -67,9 +112,7 @@ export function PhotoViewer({ urls, visible, onClose }: { urls: string[]; visibl
           showsHorizontalScrollIndicator={false}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-          renderItem={({ item }) => (
-            <Image source={{ uri: item }} style={{ width, height: '100%' }} resizeMode="contain" />
-          )}
+          renderItem={({ item }) => <ViewerPage uri={item} width={width} height={height} />}
         />
         <View
           style={{

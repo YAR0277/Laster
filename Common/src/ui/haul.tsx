@@ -1,4 +1,5 @@
 // Haul widgets and wording shared by the Customer and Driver apps.
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Linking, View } from 'react-native';
 
@@ -113,14 +114,23 @@ export function Steps({ steps, current }: { steps: string[]; current: number }) 
   );
 }
 
-/** Call / text buttons for the other person's phone number. */
-export function ContactButtons({ phone }: { phone: string | null | undefined }) {
+const contactBtn = { flex: 1, paddingHorizontal: 6 };
+
+/** Chat, and call / text buttons for the other person's phone number. */
+export function ContactButtons({ phone, onChat }: { phone: string | null | undefined; onChat?: () => void }) {
   const digits = (phone ?? '').replace(/[^\d+]/g, '');
-  if (!digits) return null;
+  if (!digits && !onChat) return null;
   return (
     <Row gap={8}>
-      <Button small kind="secondary" title="📞 Call" onPress={() => Linking.openURL(`tel:${digits}`)} style={{ flex: 1 }} />
-      <Button small kind="secondary" title="✉️ Text" onPress={() => Linking.openURL(`sms:${digits}`)} style={{ flex: 1 }} />
+      {onChat ? (
+        <Button small kind="secondary" title="Chat" icon={<Ionicons name="chatbubble-outline" size={17} color={colors.ink} />} onPress={onChat} style={contactBtn} />
+      ) : null}
+      {digits ? (
+        <Button small kind="secondary" title="Call" icon={<Ionicons name="call-outline" size={17} color={colors.ink} />} onPress={() => Linking.openURL(`tel:${digits}`)} style={contactBtn} />
+      ) : null}
+      {digits ? (
+        <Button small kind="secondary" title="Text" icon={<Ionicons name="mail-outline" size={17} color={colors.ink} />} onPress={() => Linking.openURL(`sms:${digits}`)} style={contactBtn} />
+      ) : null}
     </Row>
   );
 }

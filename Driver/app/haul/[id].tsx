@@ -298,7 +298,7 @@ export default function DriverHaulScreen() {
         <Card>
           <H2>Customer</H2>
           <T bold>{haul.customerFirstName || 'Customer'}</T>
-          <ContactButtons phone={haul.phone} />
+          <ContactButtons phone={haul.phone} onChat={() => router.push(`/chat/${haul.tripID}`)} />
         </Card>
       ) : null}
 

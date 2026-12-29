@@ -49,6 +49,7 @@ function Gate() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="haul/[id]" options={{ title: 'Current haul' }} />
+        <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
         <Stack.Screen name="vehicle" options={{ title: 'Vehicle & documents' }} />
       </Stack>
       <PhotoRecovery />

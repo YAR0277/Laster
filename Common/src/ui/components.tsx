@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, usePathname } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -29,6 +29,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius } from './theme';
 
 // ---------- Layout ----------
+
+/**
+ * Keeps its content clear of the keyboard. Android apps are edge-to-edge, so
+ * the window no longer shrinks for the keyboard: the view has to make room
+ * itself (behavior "padding" on both platforms, as Expo's keyboard guide
+ * says). React Native measures the view against its parent, so we pass the
+ * view's real distance from the top of the screen (under a header or the
+ * status bar) as the offset.
+ */
+export function KeyboardRoom({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
+  return (
+    <View
+      ref={ref}
+      style={[{ flex: 1 }, style]}
+      onLayout={() => ref.current?.measureInWindow((_x: number, y: number) => setTop(Math.max(0, Math.round(y))))}
+    >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={top}>
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
 export function Screen({
   children,
   scroll = true,
@@ -47,7 +71,7 @@ export function Screen({
   const inner = padded ? { padding: 20, gap: 16 } : undefined;
   return (
     <SafeAreaView style={[{ flex: 1, backgroundColor: colors.bg }, style]} edges={edges}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardRoom>
         {scroll ? (
           <ScrollView
             contentContainerStyle={[inner, { paddingBottom: 48 }]}
@@ -59,7 +83,7 @@ export function Screen({
         ) : (
           <View style={[{ flex: 1 }, inner]}>{children}</View>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardRoom>
     </SafeAreaView>
   );
 }

@@ -6,3 +6,4 @@ export * from './account';
 export * from './brand';
 export * from './whatFits';
 export * from './photos';
+export * from './chat';

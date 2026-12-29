@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   colors,
+  ContactButtons,
   customerStatusLabel,
   Divider,
   formatAddress,
@@ -26,7 +27,7 @@ import {
   Steps,
   when,
 } from '@laster/common/ui';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -53,7 +54,24 @@ export default function HaulScreen() {
     return () => clearTimeout(t);
   }, [locationKey]);
 
-  const driverHere = haul && ['Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'].includes(haul.status) ? liveDriverLocation : null;
+  const inProgress = !!haul?.driverID && ['Accepted', 'ArrivedAtPickup', 'ArrivedAtDestination'].includes(haul.status);
+  const driverHere = inProgress ? liveDriverLocation : null;
+
+  // The driver's phone for Call / Text, only while the haul is in progress.
+  const [phoneFor, setPhoneFor] = useState<{ tripID: string; phone: string | null } | null>(null);
+  const driverPhone = inProgress && haul && phoneFor?.tripID === haul.tripID ? phoneFor.phone : null;
+  useEffect(() => {
+    if (!inProgress || !haul) return;
+    const tripID = haul.tripID;
+    let live = true;
+    void supabase.rpc('trip_driver_phone', { p_trip_id: tripID }).then(({ data, error: e }) => {
+      if (e) appLog.warn('Driver phone could not be loaded:', e.message);
+      if (live) setPhoneFor({ tripID, phone: typeof data === 'string' ? data : null });
+    });
+    return () => {
+      live = false;
+    };
+  }, [haul?.tripID, inProgress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!haul || !mapRef.current) return;
@@ -176,6 +194,7 @@ export default function HaulScreen() {
                 {haul.truck ? <T small muted>{haul.truck}</T> : null}
               </View>
             </Row>
+            {inProgress ? <ContactButtons phone={driverPhone} onChat={() => router.push(`/chat/${haul.tripID}`)} /> : null}
           </Card>
         ) : null}
 
