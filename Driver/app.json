@@ -2,7 +2,7 @@
   "expo": {
     "name": "Laster Driver",
     "slug": "laster-driver",
-    "version": "1.0.11",
+    "version": "26.1",
     "orientation": "portrait",
     "icon": "../Common/assets/branding/laster-driver-icon-square.png",
     "scheme": "lasterdriver",
