@@ -1,12 +1,13 @@
 // Showing a haul's item photos: the first photo with a "+2" badge when there
 // are more, and a full-screen viewer to swipe through them all.
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RemoteImage } from './components';
 import { colors } from './theme';
+import { uiLog } from './uiLog';
 
 /**
  * The first item photo, square, with "+N" when there are more. Tapping it
@@ -56,9 +57,10 @@ export function ItemPhotos({ urls, size, tappable = true }: { urls: string[]; si
  * connection the next one may take a while: show a spinner until it is in,
  * and a way to try again if it fails.
  */
-function ViewerPage({ uri, width, height }: { uri: string; width: number; height: number }) {
+function ViewerPage({ uri, width, height, n }: { uri: string; width: number; height: number; n: string }) {
   const [state, setState] = useState<'loading' | 'shown' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
+  const started = useRef(Date.now());
   return (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       <Image
@@ -66,15 +68,23 @@ function ViewerPage({ uri, width, height }: { uri: string; width: number; height
         source={{ uri }}
         style={{ width, height }}
         resizeMode="contain"
-        onLoad={() => setState('shown')}
-        onError={() => setState('failed')}
+        onLoad={() => {
+          setState('shown');
+          uiLog.log(`Photo viewer: photo ${n} shown after ${((Date.now() - started.current) / 1000).toFixed(1)} s`, attempt ? `(try ${attempt + 1})` : '');
+        }}
+        onError={(e) => {
+          setState('failed');
+          uiLog.warn(`Photo viewer: photo ${n} did not load after ${((Date.now() - started.current) / 1000).toFixed(1)} s:`, e.nativeEvent?.error ?? '', uri.split('/').pop());
+        }}
       />
       {state === 'loading' ? <ActivityIndicator size="large" color="#fff" style={{ position: 'absolute' }} /> : null}
       {state === 'failed' ? (
         <Pressable
           onPress={() => {
+            uiLog.log(`Photo viewer: try again on photo ${n}`);
+            started.current = Date.now();
             setState('loading');
-            setAttempt((n) => n + 1);
+            setAttempt((k) => k + 1);
           }}
           accessibilityRole="button"
           style={{ position: 'absolute', alignItems: 'center', gap: 8, padding: 24 }}
@@ -99,6 +109,7 @@ export function PhotoViewer({ urls, visible, onClose }: { urls: string[]; visibl
       onRequestClose={onClose}
       onShow={() => {
         setIndex(0);
+        uiLog.log(`Photo viewer: opened with ${urls.length} photo(s)`);
         // Start loading the others while the first one is looked at.
         urls.slice(1).forEach((u) => void Image.prefetch(u).catch(() => undefined));
       }}
@@ -112,7 +123,7 @@ export function PhotoViewer({ urls, visible, onClose }: { urls: string[]; visibl
           showsHorizontalScrollIndicator={false}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-          renderItem={({ item }) => <ViewerPage uri={item} width={width} height={height} />}
+          renderItem={({ item, index: i }) => <ViewerPage uri={item} width={width} height={height} n={`${i + 1} of ${urls.length}`} />}
         />
         <View
           style={{

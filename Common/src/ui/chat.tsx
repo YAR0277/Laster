@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardRoom, Notice, Row, T } from './components';
 import { timeAgo } from './haul';
 import { colors, radius } from './theme';
+import { errText, uiLog } from './uiLog';
 
 export type ChatMessage = { id: string; trip_id: string; sender_id: string; body: string; created_at: string };
 
@@ -34,6 +35,7 @@ export function ChatView({
 
   useEffect(() => {
     let live = true;
+    uiLog.log('Chat opened:', tripID, canSend ? '(open)' : '(closed)');
     const add = (m: ChatMessage) =>
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m].sort((a, b) => a.created_at.localeCompare(b.created_at))));
     void supabase
@@ -43,20 +45,30 @@ export function ChatView({
       .order('created_at')
       .then(({ data, error: e }) => {
         if (!live) return;
-        if (e) setError('Messages could not be loaded. Check your connection.');
-        else if (data) (data as ChatMessage[]).forEach(add);
+        if (e) {
+          uiLog.error('Chat: messages could not be loaded:', tripID, e.message);
+          setError('Messages could not be loaded. Check your connection.');
+        } else if (data) {
+          uiLog.log(`Chat: ${data.length} message(s) loaded:`, tripID);
+          (data as ChatMessage[]).forEach(add);
+        }
       });
     const ch = supabase
       .channel(`chat:${tripID}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `trip_id=eq.${tripID}` }, (p) =>
-        add(p.new as ChatMessage),
-      )
-      .subscribe();
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `trip_id=eq.${tripID}` }, (p) => {
+        const m = p.new as ChatMessage;
+        if (m.sender_id !== me) {
+          const delay = ((Date.now() - new Date(m.created_at).getTime()) / 1000).toFixed(1);
+          uiLog.log(`Chat: message received (${m.body.length} chars, ${delay} s after it was sent):`, tripID);
+        }
+        add(m);
+      })
+      .subscribe((status, err) => uiLog.log('Chat Realtime status:', status, tripID, err ? errText(err) : ''));
     return () => {
       live = false;
       void supabase.removeChannel(ch);
     };
-  }, [tripID, supabase]);
+  }, [tripID, supabase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const t = setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
@@ -69,13 +81,17 @@ export function ChatView({
     setText('');
     setError(null);
     setSending(true);
+    const started = Date.now();
     const { data, error: e } = await supabase.from('messages').insert({ trip_id: tripID, sender_id: me, body }).select().single();
     setSending(false);
+    const secs = ((Date.now() - started) / 1000).toFixed(1);
     if (e) {
+      uiLog.error(`Chat: message not sent (${body.length} chars, ${secs} s):`, tripID, e.message);
       setError('The message could not be sent. Please try again.');
       setText(body);
       return;
     }
+    uiLog.log(`Chat: message sent (${body.length} chars, ${secs} s):`, tripID);
     const m = data as ChatMessage;
     setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
   };

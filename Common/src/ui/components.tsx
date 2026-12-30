@@ -27,6 +27,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, radius } from './theme';
+import { errText, kb, uiLog } from './uiLog';
 
 // ---------- Layout ----------
 
@@ -436,18 +437,42 @@ function pickerResult(launch: Promise<ImagePicker.ImagePickerResult>): Promise<I
 /** Opens the camera (or the library) and returns a compressed JPEG. */
 export async function takePhoto(source: 'camera' | 'library' = 'camera', recoveryKey?: string): Promise<PickedPhoto | null> {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, allowsEditing: false };
+  const where = recoveryKey ?? source;
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) throw new Error('Camera permission is needed to take a photo.');
+    if (!perm.granted) {
+      uiLog.warn('Photo: camera permission not granted:', where);
+      throw new Error('Camera permission is needed to take a photo.');
+    }
   }
   if (recoveryKey && Platform.OS === 'android') {
     await AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ key: recoveryKey, at: Date.now() } satisfies PendingPhoto));
   }
+  const started = Date.now();
+  uiLog.log(`Photo: ${source} opened:`, where);
   try {
     const r = await pickerResult(source === 'camera' ? ImagePicker.launchCameraAsync(opts) : ImagePicker.launchImageLibraryAsync(opts));
-    if (r.canceled) return null;
-    if (!r.assets?.[0]?.uri) throw new Error('The photo did not come back from the camera. Please take it again.');
-    return { uri: r.assets[0].uri };
+    const secs = Math.round((Date.now() - started) / 1000);
+    if (r.canceled) {
+      uiLog.log(`Photo: ${source} cancelled after ${secs} s:`, where);
+      return null;
+    }
+    const asset = r.assets?.[0];
+    if (!asset?.uri) {
+      uiLog.error(`Photo: ${source} returned no photo after ${secs} s:`, where);
+      throw new Error('The photo did not come back from the camera. Please take it again.');
+    }
+    let size: number | null = null;
+    try {
+      size = new File(asset.uri).size;
+    } catch {
+      // Size is only for the log.
+    }
+    uiLog.log(`Photo: taken in ${secs} s, ${asset.width}x${asset.height}, ${kb(size)}:`, where);
+    return { uri: asset.uri };
+  } catch (e) {
+    uiLog.error(`Photo: ${source} failed:`, where, errText(e));
+    throw e;
   } finally {
     if (recoveryKey && Platform.OS === 'android') await AsyncStorage.removeItem(PENDING_KEY);
   }
@@ -462,10 +487,17 @@ export function PhotoRecovery() {
       const pending = await readPendingPhoto();
       if (!pending) return;
       await AsyncStorage.removeItem(PENDING_KEY);
+      const age = pending.at ? `${Math.round((Date.now() - pending.at) / 1000)} s` : 'unknown';
+      uiLog.warn('Photo recovery: the app restarted while the camera was open (Android closed it):', pending.key, 'camera opened', age, 'ago');
       const r = await ImagePicker.getPendingResultAsync().catch(() => null);
       const asset = r && 'canceled' in r && !r.canceled ? r.assets?.[0] : null;
-      const uri = asset?.uri || (pending.at ? cameraFileSince(pending.at) : null);
-      if (!uri) return;
+      const fromCache = asset?.uri ? null : pending.at ? cameraFileSince(pending.at) : null;
+      const uri = asset?.uri || fromCache;
+      if (!uri) {
+        uiLog.warn('Photo recovery: no photo to recover (camera cancelled, or nothing was saved):', pending.key);
+        return;
+      }
+      uiLog.log(`Photo recovery: photo recovered from ${asset?.uri ? 'the image picker' : 'the camera file'}:`, pending.key);
       recovered = { key: pending.key, photo: { uri } };
       recoveryListeners.forEach((fn) => fn());
       const path = pending.key.split('#')[0];
@@ -476,12 +508,14 @@ export function PhotoRecovery() {
       const open = () => {
         try {
           router.push(path as never);
-        } catch {
+          uiLog.log('Photo recovery: reopened', path);
+        } catch (e) {
           if (++tries < 5) timer = setTimeout(open, 500);
+          else uiLog.error('Photo recovery: could not reopen', path, errText(e));
         }
       };
       timer = setTimeout(open, 400);
-    })().catch(() => undefined);
+    })().catch((e) => uiLog.error('Photo recovery failed:', errText(e)));
     return () => {
       if (timer) clearTimeout(timer);
     };

@@ -225,7 +225,11 @@ export function DriverLocationProvider({
 
         if (cancelled) return;
 
-        // Keep the foreground watcher for updating the Driver UI.
+        // Keep the foreground watcher for updating the Driver UI. Android
+        // hands the same fix to it again when the app asks for a fresh
+        // position (the arrival check, refreshing offers) or comes back from
+        // the camera; skip a fix that is not newer than the last one.
+        let lastFixTime = 0;
         subscriptionHolder.current = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
@@ -234,6 +238,8 @@ export function DriverLocationProvider({
           },
           (position) => {
             if (cancelled) return;
+            if (position.timestamp <= lastFixTime) return;
+            lastFixTime = position.timestamp;
 
             const location = {
               latitude: position.coords.latitude,

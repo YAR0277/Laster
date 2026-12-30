@@ -15,6 +15,12 @@ const MIN_MOVE_METERS = 25;
 const HEARTBEAT_MS = 60_000;
 let lastSaved: { latitude: number; longitude: number; at: number } | null = null;
 
+// With a weak signal, saves wait and used to finish in any order, so an older
+// position could be stored last. Saves now run one after another, and a
+// position older than one already sent is skipped.
+let saveQueue: Promise<unknown> = Promise.resolve();
+let newestFixSent = 0;
+
 function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
   const rad = (d: number) => (d * Math.PI) / 180;
   const a =
@@ -24,6 +30,7 @@ function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
 }
 
 function shouldSave(position: Location.LocationObject) {
+  if (position.timestamp <= newestFixSent) return false;
   if (!lastSaved) return true;
   if (Date.now() - lastSaved.at >= HEARTBEAT_MS) return true;
   const moved = metersBetween(lastSaved.latitude, lastSaved.longitude, position.coords.latitude, position.coords.longitude);
@@ -86,9 +93,11 @@ TaskManager.defineTask(
         // Count it as saved now: Android can deliver the next batch before
         // this save finishes, and that batch must not save again.
         const previous = lastSaved;
+        const previousFix = newestFixSent;
         lastSaved = { latitude: location.latitude, longitude: location.longitude, at: Date.now() };
+        newestFixSent = location.timestamp;
 
-        const update = (async () => {
+        const update = saveQueue.then(async () => {
           const { error: updateError } = await supabase
             .from('driver_locations')
             .upsert(
@@ -113,12 +122,15 @@ TaskManager.defineTask(
             location.longitude,
             new Date(location.timestamp).toISOString()
           );
-        })();
+        });
+        saveQueue = update.catch(() => undefined);
 
         try {
           await update;
         } catch (error) {
-          lastSaved = previous; // not saved: the next position tries again
+          // Not saved: the next position tries again.
+          lastSaved = previous;
+          if (newestFixSent === location.timestamp) newestFixSent = previousFix;
           const updateError =
             error instanceof Error
               ? error

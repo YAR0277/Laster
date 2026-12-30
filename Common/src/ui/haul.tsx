@@ -7,6 +7,7 @@ import type { TripStatus } from '../data/Trip';
 import { Button, Row, T } from './components';
 import { shortPlace } from '../utils/address';
 import { colors } from './theme';
+import { uiLog } from './uiLog';
 
 // ---------- Wording ----------
 /** The haul life cycle, in order. */
@@ -123,13 +124,13 @@ export function ContactButtons({ phone, onChat }: { phone: string | null | undef
   return (
     <Row gap={8}>
       {onChat ? (
-        <Button small kind="secondary" title="Chat" icon={<Ionicons name="chatbubble-outline" size={17} color={colors.ink} />} onPress={onChat} style={contactBtn} />
+        <Button small kind="secondary" title="Chat" icon={<Ionicons name="chatbubble-outline" size={17} color={colors.ink} />} onPress={() => { uiLog.log('Contact: Chat tapped'); onChat(); }} style={contactBtn} />
       ) : null}
       {digits ? (
-        <Button small kind="secondary" title="Call" icon={<Ionicons name="call-outline" size={17} color={colors.ink} />} onPress={() => Linking.openURL(`tel:${digits}`)} style={contactBtn} />
+        <Button small kind="secondary" title="Call" icon={<Ionicons name="call-outline" size={17} color={colors.ink} />} onPress={() => { uiLog.log('Contact: Call tapped'); void Linking.openURL(`tel:${digits}`); }} style={contactBtn} />
       ) : null}
       {digits ? (
-        <Button small kind="secondary" title="Text" icon={<Ionicons name="mail-outline" size={17} color={colors.ink} />} onPress={() => Linking.openURL(`sms:${digits}`)} style={contactBtn} />
+        <Button small kind="secondary" title="Text" icon={<Ionicons name="mail-outline" size={17} color={colors.ink} />} onPress={() => { uiLog.log('Contact: Text tapped'); void Linking.openURL(`sms:${digits}`); }} style={contactBtn} />
       ) : null}
     </Row>
   );

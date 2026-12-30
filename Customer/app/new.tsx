@@ -16,6 +16,7 @@ import {
   Notice,
   Row,
   Screen,
+  kb,
 } from '@laster/common/ui';
 import { File } from 'expo-file-system';
 import { router } from 'expo-router';
@@ -160,13 +161,19 @@ export default function RequestHaul() {
 
       setStep(photos.length > 1 ? 'Uploading photos…' : 'Uploading photo…');
       const photoUrls = await Promise.all(
-        photos.map(async (p) => {
+        photos.map(async (p, i) => {
+          const started = Date.now();
           const bytes = await new File(p.uri).arrayBuffer();
           const fileName = `${uuidv4()}.jpg`;
           const { error: uploadError } = await supabase.storage
             .from('cargo-photos')
             .upload(fileName, bytes, { contentType: 'image/jpeg', upsert: false });
-          if (uploadError) throw new Error(`A photo could not be uploaded: ${uploadError.message}`);
+          const secs = ((Date.now() - started) / 1000).toFixed(1);
+          if (uploadError) {
+            appLog.error(`Item photo ${i + 1} of ${photos.length} not uploaded (${kb(bytes.byteLength)}, ${secs} s):`, uploadError.message);
+            throw new Error(`A photo could not be uploaded: ${uploadError.message}`);
+          }
+          appLog.log(`Item photo ${i + 1} of ${photos.length} uploaded (${kb(bytes.byteLength)}, ${secs} s):`, fileName);
           return supabase.storage.from('cargo-photos').getPublicUrl(fileName).data.publicUrl;
         }),
       );
@@ -191,6 +198,7 @@ export default function RequestHaul() {
       router.replace(`/haul/${result.trip.trip_id}`);
     } catch (e) {
       logCustomerEvent('error', 'trip_request');
+      appLog.error('Haul request failed:', e instanceof Error ? e.message : String(e));
       setError(e instanceof Error ? e.message : 'The haul could not be requested. Please try again.');
     } finally {
       setStep(null);

@@ -1,4 +1,4 @@
-import { AppHeader, AuthScreen, colors, Loading, PhotoRecovery } from '@laster/common/ui';
+import { AppHeader, AuthScreen, colors, Loading, PhotoRecovery, setUiLog } from '@laster/common/ui';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +8,11 @@ import { AccountIcon } from '@/components/AccountIcon';
 import { AuthProvider, useAuth } from '@/data/auth';
 import { CustomerProvider, useCustomer } from '@/data/customer';
 import { TripProvider } from '@/data/trip';
+import { appLog } from '@/lib/logging';
 import { supabase } from '@/lib/supabase';
+
+// The shared screens (photos, chat) write to this app's log.
+setUiLog((level, ...args) => appLog[level](...args));
 
 export const unstable_settings = {
   anchor: '(tabs)',

@@ -65,7 +65,8 @@ export default function HaulScreen() {
     const tripID = haul.tripID;
     let live = true;
     void supabase.rpc('trip_driver_phone', { p_trip_id: tripID }).then(({ data, error: e }) => {
-      if (e) appLog.warn('Driver phone could not be loaded:', e.message);
+      if (e) appLog.warn('Driver phone could not be loaded:', tripID, e.message);
+      else appLog.log(`Driver phone ${typeof data === 'string' && data ? 'loaded' : 'not available'}:`, tripID);
       if (live) setPhoneFor({ tripID, phone: typeof data === 'string' ? data : null });
     });
     return () => {
